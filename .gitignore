@@ -14,8 +14,8 @@ weatherhds.exe
 /bin/
 /resource_windows_amd64.syso
 /build/windows/weatherhds.ico
-/public/audio/vocallocal/*
-!/public/audio/vocallocal/Allen
+/public/audio/vocalLocal/*
+/public/audio/vocalLocal/Allen
 dist/
 # Radar engine build output
 /radar/target/

@@ -1,0 +1,13 @@
+<AudioMappingTable>
+  <Entry key="01" value="TODAY1.wav" />
+  <Entry key="02" value="TONIGHT1.wav" />
+  <Entry key="03" value="OVERNIGHT.wav" />
+  <Entry key="04" value="SUN.wav" />
+  <Entry key="06" value="MON.wav" />
+  <Entry key="08" value="TUE.wav" />
+  <Entry key="10" value="WED.wav" />
+  <Entry key="12" value="THU.wav" />
+  <Entry key="14" value="FRI.wav" />
+  <Entry key="16" value="SAT.wav" />
+  <Entry key="18" value="AFTERNOON1.wav" />
+</AudioMappingTable>

@@ -99,8 +99,14 @@ export let config = {
       }
     },
 
-    "vocallocal": {
-      "enabled": true, // whether or not to use vocallocal to narrate conditions and forecasts.
+    "vocalLocal": {
+      "enabled": true, // whether or not to use vocalLocal to narrate conditions and forecasts.
+      "service": "intellistar2", // "piper" speaks generated text with the TTS voice below. "intellistar2" plays a recorded IntelliStar voice set from TWC vocal keys (forecasts need the TWC data provider).
+      "intellistar2": {
+        "voice": "Allen", // folder name in public/audio/AudioConfig and public/audio/vocalLocal
+        "useGenericClips": false, // true skips the forecast narration and only plays each slide's generic intro clip ("Here's your local radar"), without server rendering.
+        "ignoreImperial": true, // the recordings only exist in imperial units, so this skips winds (mph) and precipitation amounts (inches) for metric stations.
+      },
       "voice": {
         "engine": "auto", // auto tries native ONNX/sherpa first when the server is built with native_tts, then falls back to Piper.
         "name": "en_us-hfc_male-medium",
@@ -117,7 +123,7 @@ export let config = {
           3 - read the entire forecast text narration.
         */
       },
-      "blackout": { // disable vocallocals during this timerange. useful for when you have an IntelliStar 2 and you dont want the AI to disrupt Jim Cantore's beautiful voiceovers.
+      "blackout": { // disable vocalLocals during this timerange. useful for when you have an IntelliStar 2 and you dont want the AI to disrupt Jim Cantore's beautiful voiceovers.
         "enabled": false,
         "timing": [
           {

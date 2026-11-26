@@ -21,8 +21,9 @@ import (
 
 	"weatherhds/internal/changeset"
 	"weatherhds/internal/console"
+	"weatherhds/internal/intellistar2"
 	"weatherhds/internal/music"
-	"weatherhds/internal/vocallocal"
+	"weatherhds/internal/vocalLocal"
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v4"
@@ -74,10 +75,11 @@ func Run(ctx context.Context, embeddedWebroot fs.FS) error {
 		return err
 	}
 	backgrounds := NewBackgroundManager(publicDir, workspaceDir)
-	vocalLocalService, err := vocallocal.NewService(publicDir)
+	vocalLocalService, err := vocalLocal.NewService(publicDir)
 	if err != nil {
 		return err
 	}
+	intellistar2Service := intellistar2.NewService(publicDir, workspaceDir)
 	loudness, normalize, err := music.ParseStandard(cfg.MusicLoudness)
 	if err != nil {
 		return err
@@ -257,8 +259,8 @@ func Run(ctx context.Context, embeddedWebroot fs.FS) error {
 		logInfo(logger, "server/api", "Client requested Bing background image")
 		return c.JSON(http.StatusOK, payload)
 	})
-	e.POST("/vocallocal/clips", func(c echo.Context) error {
-		request := vocallocal.ClipRequest{}
+	e.POST("/vocalLocal/clips", func(c echo.Context) error {
+		request := vocalLocal.ClipRequest{}
 		if err := c.Bind(&request); err != nil {
 			return c.JSON(http.StatusBadRequest, map[string]string{"error": "invalid request body"})
 		}
@@ -269,6 +271,21 @@ func Run(ctx context.Context, embeddedWebroot fs.FS) error {
 				return c.JSON(http.StatusBadRequest, map[string]string{"error": message})
 			}
 			return c.JSON(http.StatusInternalServerError, map[string]string{"error": message})
+		}
+		return c.JSON(http.StatusOK, response)
+	})
+	// IntelliStar 2 vocal local: renders an intro and/or TWC vocal key into one WAV from a recorded voice set.
+	e.POST("/vocalLocal/intellistar2/render", func(c echo.Context) error {
+		request := intellistar2.RenderRequest{}
+		if err := c.Bind(&request); err != nil {
+			return c.JSON(http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		}
+		response, err := intellistar2Service.Render(request)
+		if errors.Is(err, intellistar2.ErrInvalidVoice) {
+			return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
+		}
+		if err != nil {
+			return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		}
 		return c.JSON(http.StatusOK, response)
 	})

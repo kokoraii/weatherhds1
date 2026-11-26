@@ -1,4 +1,4 @@
-package vocallocal
+package vocalLocal
 
 type VoiceConfig struct {
 	Engine   string `json:"engine"`

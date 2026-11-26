@@ -1,4 +1,4 @@
-package vocallocal
+package vocalLocal
 
 import (
 	"archive/tar"
