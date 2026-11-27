@@ -3,7 +3,7 @@ import { appendDatatoMain, animateIntraday, daypartNames, getShortTermPeriodCoun
 import { serverHealth } from "./data.js";
 import { runRegionalPlayback } from "./national.js";
 import { resizeRadar } from "./radar.js";
-import { getVocallocalQueueForSlide, getVocallocalTotalDurationMsForSlide, isVocallocalEnabled } from "./vocallocal.js";
+import { getVocallocalQueueForSlide, getVocallocalTotalDurationMsForSlide, isVocallocalEnabled } from "./vocalLocal.js";
 import { startMarquee, stopMarquee } from "./marquee.js";
 import { startStationId, endStationId } from "./stationid.js";
 import { presentations } from "./presentation.js";
@@ -337,17 +337,17 @@ function updateUpNext(queue, currentIdx) {
 }
 
 let slideNearEnd, slideEnd;
-let vocallocalToken = 0;
-let vocallocalGroupActive = '';
-let vocallocalContext = null;
-let vocallocalSources = [];
-let vocallocalAudioElements = [];
-let vocallocalAbortController = null;
+let vocalLocalToken = 0;
+let vocalLocalGroupActive = '';
+let vocalLocalContext = null;
+let vocalLocalSources = [];
+let vocalLocalAudioElements = [];
+let vocalLocalAbortController = null;
 let pendingVocallocalPlayback = null;
-let vocallocalDuckTimer = null;
+let vocalLocalDuckTimer = null;
 const SHORT_TERM_VOCALLOCAL_HOLD_MS = 3000;
 setInterval(() => {
-    if ((vocallocalSources.length > 0 || vocallocalAudioElements.length > 0) && !isVocallocalEnabled()) {
+    if ((vocalLocalSources.length > 0 || vocalLocalAudioElements.length > 0) && !isVocallocalEnabled()) {
         stopVocallocalPlayback();
     }
 }, 5000);
@@ -357,7 +357,7 @@ function toVocallocalGroupId(slideId) {
 }
 
 function clearVocallocalSources() {
-    for (const source of vocallocalSources) {
+    for (const source of vocalLocalSources) {
         try {
             source.stop();
         } catch {}
@@ -365,9 +365,9 @@ function clearVocallocalSources() {
             source.disconnect();
         } catch {}
     }
-    vocallocalSources = [];
+    vocalLocalSources = [];
 
-    for (const audio of vocallocalAudioElements) {
+    for (const audio of vocalLocalAudioElements) {
         try {
             audio.pause();
         } catch {}
@@ -376,42 +376,42 @@ function clearVocallocalSources() {
             audio.load();
         } catch {}
     }
-    vocallocalAudioElements = [];
+    vocalLocalAudioElements = [];
 }
 
 function dispatchMusicDuckStart() {
-    clearTimeout(vocallocalDuckTimer);
+    clearTimeout(vocalLocalDuckTimer);
     document.dispatchEvent(new CustomEvent('music-duck-start'));
 }
 
 function dispatchMusicDuckEnd() {
-    clearTimeout(vocallocalDuckTimer);
-    vocallocalDuckTimer = null;
+    clearTimeout(vocalLocalDuckTimer);
+    vocalLocalDuckTimer = null;
     document.dispatchEvent(new CustomEvent('music-duck-end'));
 }
 
 function scheduleMusicDuckEnd(delayMs) {
-    clearTimeout(vocallocalDuckTimer);
-    vocallocalDuckTimer = setTimeout(dispatchMusicDuckEnd, Math.max(0, delayMs));
+    clearTimeout(vocalLocalDuckTimer);
+    vocalLocalDuckTimer = setTimeout(dispatchMusicDuckEnd, Math.max(0, delayMs));
 }
 
 function ensureVocallocalContext() {
-    if (!vocallocalContext) {
+    if (!vocalLocalContext) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) {
             return null;
         }
-        vocallocalContext = new AudioContextClass();
+        vocalLocalContext = new AudioContextClass();
     }
-    return vocallocalContext;
+    return vocalLocalContext;
 }
 
 function stopVocallocalPlayback() {
-    vocallocalToken++;
+    vocalLocalToken++;
     pendingVocallocalPlayback = null;
-    if (vocallocalAbortController) {
-        vocallocalAbortController.abort();
-        vocallocalAbortController = null;
+    if (vocalLocalAbortController) {
+        vocalLocalAbortController.abort();
+        vocalLocalAbortController = null;
     }
     clearVocallocalSources();
     dispatchMusicDuckEnd();
@@ -479,7 +479,7 @@ async function playVocallocalWithAudioElements(queue, signal, localToken) {
     dispatchMusicDuckStart();
     let completed = false;
     for (const item of queue) {
-        if (localToken !== vocallocalToken || signal?.aborted) {
+        if (localToken !== vocalLocalToken || signal?.aborted) {
             dispatchMusicDuckEnd();
             return true;
         }
@@ -489,7 +489,7 @@ async function playVocallocalWithAudioElements(queue, signal, localToken) {
         const audio = new Audio(resolveVocallocalClipUrl(url));
         audio.preload = 'auto';
         audio.playsInline = true;
-        vocallocalAudioElements.push(audio);
+        vocalLocalAudioElements.push(audio);
 
         try {
             await audio.play();
@@ -520,9 +520,9 @@ async function playVocallocalForSlide(slideId, queueKey = null) {
     if (!queue || queue.length === 0) return false;
     dispatchMusicDuckStart();
 
-    vocallocalAbortController = new AbortController();
-    const signal = vocallocalAbortController.signal;
-    const localToken = ++vocallocalToken;
+    vocalLocalAbortController = new AbortController();
+    const signal = vocalLocalAbortController.signal;
+    const localToken = ++vocalLocalToken;
 
     const context = ensureVocallocalContext();
     if (!context) {
@@ -551,7 +551,7 @@ async function playVocallocalForSlide(slideId, queueKey = null) {
     let scheduledClips = 0;
 
     for (const item of queue) {
-        if (localToken !== vocallocalToken) return false;
+        if (localToken !== vocalLocalToken) return false;
         const url = typeof item === 'string' ? item : item?.url;
         if (!url) {
             continue;
@@ -562,15 +562,15 @@ async function playVocallocalForSlide(slideId, queueKey = null) {
                 continue;
             }
             const bufferBytes = await response.arrayBuffer();
-            if (localToken !== vocallocalToken) return false;
+            if (localToken !== vocalLocalToken) return false;
             const audioBuffer = await context.decodeAudioData(bufferBytes.slice(0));
-            if (localToken !== vocallocalToken) return false;
+            if (localToken !== vocalLocalToken) return false;
             const source = context.createBufferSource();
             source.buffer = audioBuffer;
             source.connect(context.destination);
             const safeStartAt = Math.max(startAt, context.currentTime + 0.02);
             source.start(safeStartAt);
-            vocallocalSources.push(source);
+            vocalLocalSources.push(source);
             scheduledClips++;
             startAt = safeStartAt + audioBuffer.duration;
         } catch {
@@ -580,13 +580,13 @@ async function playVocallocalForSlide(slideId, queueKey = null) {
         }
     }
 
-    if (scheduledClips === 0 && localToken === vocallocalToken && !signal.aborted) {
+    if (scheduledClips === 0 && localToken === vocalLocalToken && !signal.aborted) {
         if (!await playVocallocalWithAudioElements(queue, signal, localToken)) {
             markVocallocalPlaybackPending(slideId, groupId);
             return false;
         }
         return true;
-    } else if (scheduledClips > 0 && localToken === vocallocalToken && !signal.aborted) {
+    } else if (scheduledClips > 0 && localToken === vocalLocalToken && !signal.aborted) {
         const remainingMs = (startAt - context.currentTime) * 1000;
         scheduleMusicDuckEnd(remainingMs);
         return await waitForVocallocalDelay(remainingMs, signal);
@@ -779,7 +779,7 @@ async function runSlideSet(locationName, selectedPlaylist, locType, call) {
         if (slideIndex >= activeSlides.length) {
             slides.forEach(s => { s.style.display = "none"; });
             stopVocallocalPlayback();
-            vocallocalGroupActive = '';
+            vocalLocalGroupActive = '';
             call?.();
             return;
         }
@@ -823,9 +823,9 @@ async function runSlideSet(locationName, selectedPlaylist, locType, call) {
         }
 
         const targetVocallocalGroup = toVocallocalGroupId(slide.htmlID);
-        if (isVocallocalEnabled() && targetVocallocalGroup !== vocallocalGroupActive) {
+        if (isVocallocalEnabled() && targetVocallocalGroup !== vocalLocalGroupActive) {
             stopVocallocalPlayback();
-            vocallocalGroupActive = targetVocallocalGroup;
+            vocalLocalGroupActive = targetVocallocalGroup;
             playVocallocalForSlide(slide.htmlID, targetVocallocalGroup);
         }
 
@@ -846,7 +846,7 @@ async function runSlideSet(locationName, selectedPlaylist, locType, call) {
             if (!config.presentationConfig.repeatMain && slideIndex === activeSlides.length - 1) {
                 slides.forEach(s => s.style.display = "none");
                 stopVocallocalPlayback();
-                vocallocalGroupActive = '';
+                vocalLocalGroupActive = '';
                 call?.();
                 return;
             }
@@ -904,7 +904,7 @@ async function runSlideSet(locationName, selectedPlaylist, locType, call) {
 
             const periodQueueKey = `forecast-shortterm-${index}`;
             stopVocallocalPlayback();
-            vocallocalGroupActive = periodQueueKey;
+            vocalLocalGroupActive = periodQueueKey;
 
             const played = await ctl.guard(playVocallocalForSlide(slide.htmlID, periodQueueKey));
             if (localToken !== shortTermSequenceToken) return;
@@ -937,7 +937,7 @@ async function runSlideSet(locationName, selectedPlaylist, locType, call) {
         if (!config.presentationConfig.repeatMain && slideIndex === activeSlides.length - 1) {
             slides.forEach(s => s.style.display = "none");
             stopVocallocalPlayback();
-            vocallocalGroupActive = '';
+            vocalLocalGroupActive = '';
             call?.();
             return;
         }
@@ -1138,16 +1138,16 @@ ctl.define({
     start: runPresentation,
 });
 ctl.onPause(() => {
-    vocallocalContext?.suspend();
-    for (const audio of vocallocalAudioElements) audio.pause();
+    vocalLocalContext?.suspend();
+    for (const audio of vocalLocalAudioElements) audio.pause();
 });
 ctl.onResume(() => {
-    vocallocalContext?.resume();
-    for (const audio of vocallocalAudioElements) audio.play().catch(() => {});
+    vocalLocalContext?.resume();
+    for (const audio of vocalLocalAudioElements) audio.play().catch(() => {});
 });
 ctl.onStop(() => {
     stopVocallocalPlayback();
-    vocallocalGroupActive = '';
+    vocalLocalGroupActive = '';
     stopShortTermProduct();
 });
 

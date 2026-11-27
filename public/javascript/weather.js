@@ -1,7 +1,7 @@
 import { requestWxData, serverHealth } from './data.js'
 import { weatherIcons, locationConfig, serverConfig, config, displayUnits } from "../config.js";
 import { drawMap } from './radar.js';
-import { isVocallocalEnabled, prefetchMainVocallocal } from './vocallocal.js'
+import { isVocallocalEnabled, prefetchMainVocallocal } from './vocalLocal.js'
 import { weatherIconUrl } from './icons.js'
 import { presentations } from './presentation.js'
 
@@ -308,6 +308,9 @@ export async function appendDatatoMain(locale, locType) {
 
             shortTermForecastPeriods = []
             const daypartData = forecast?.daypart?.[0]
+            // TWC's v2 daily forecast pairs each day/night with the v3 dayparts above, and carries the
+            // vocal_key the intellistar2 vocal local service plays.
+            const dailyVocalPeriods = wxData?.weather?.v2fcstdaily7?.forecasts ?? []
             const daypartNamesRaw = Array.isArray(daypartData?.daypartName) ? daypartData.daypartName : []
             for (let index = 0; index < daypartNamesRaw.length; index++) {
                 const title = daypartData?.daypartName?.[index]
@@ -332,7 +335,8 @@ export async function appendDatatoMain(locale, locType) {
                     windSpeed,
                     precipChance,
                     iconCode,
-                    dayOrNight: dayOrNight || 'D'
+                    dayOrNight: dayOrNight || 'D',
+                    vocalKey: dailyVocalPeriods[Math.floor(index / 2)]?.[index % 2 === 0 ? 'day' : 'night']?.vocal_key ?? '',
                 })
                 if (shortTermForecastPeriods.length >= 4) {
                     break
@@ -390,8 +394,10 @@ export async function appendDatatoMain(locale, locType) {
                         windSpeed: period.windSpeed,
                         precipChance: period.precipChance,
                         narrative: period.narrative,
+                        vocalKey: period.vocalKey,
                     }))
                     await prefetchMainVocallocal({
+                        currentObservation: { temperature: current?.temperature, iconCodeExtend: current?.iconCodeExtend },
                         language: languageCode,
                         temperatureUnit: endingTemp,
                         windUnit: endingWind,

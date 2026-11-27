@@ -30,7 +30,8 @@ func NewTWCClient(httpClient *http.Client, apiKey string, systemLocale string, u
 		persistentCache: persistentCache,
 		cache:           cache,
 		mainAggCommon:   "v3-wx-observations-current;v3-wx-forecast-daily-7day;v3-wx-globalAirQuality;v3-wx-forecast-hourly-2day",
-		mainV1AggCommon: "v2fcstintraday3;v2fcstwwir",
+		// v2fcstdaily7 carries each period's vocal_key, which the intellistar2 vocal local service plays.
+		mainV1AggCommon: "v2fcstintraday3;v2fcstwwir;v2fcstdaily7",
 		minorAggCommon:  "v3-wx-observations-current;v3-wx-forecast-daily-3day",
 		logf:            logf,
 	}

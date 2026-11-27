@@ -1,6 +1,6 @@
 //go:build native_tts && cgo && ((windows && (amd64 || 386)) || (darwin && (amd64 || arm64)) || (linux && (amd64 || arm64 || arm || 386 || mips || mips64 || mips64le || mipsle)))
 
-package vocallocal
+package vocalLocal
 
 import (
 	"context"

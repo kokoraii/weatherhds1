@@ -1,5 +1,6 @@
-const logTheFrickinTime = `[vocallocal.js] | ${new Date().toLocaleString()} |`
+const logTheFrickinTime = `[vocalLocal.js] | ${new Date().toLocaleString()} |`
 import { config } from '../config.js';
+import { buildIntellistar2Queues } from './vocalLocal-intellistar2.js';
 
 const slideClipMap = new Map()
 
@@ -165,7 +166,7 @@ function isBlackoutRuleActive(rule, now = new Date()) {
 }
 
 export function isVocallocalEnabled(now = new Date()) {
-    const cfg = config?.vocallocal
+    const cfg = config?.vocalLocal
     if (!cfg || cfg.enabled === false) return false
 
     const blackout = cfg.blackout
@@ -228,7 +229,7 @@ function finiteNumber(value) {
 }
 
 function forecastVerbosity() {
-    const configured = Number(config?.vocallocal?.verbosity?.forecast ?? 0)
+    const configured = Number(config?.vocalLocal?.verbosity?.forecast ?? 0)
     return Number.isFinite(configured) ? Math.min(3, Math.max(0, Math.trunc(configured))) : 0
 }
 
@@ -270,7 +271,7 @@ function forecastDetailsText(period, verbosity, temperatureUnit, windUnit) {
 }
 
 function expressiveVoice(language) {
-    const vocalConfig = config?.vocallocal || {}
+    const vocalConfig = config?.vocalLocal || {}
     const voiceConfig = vocalConfig.voice || {}
     return {
         engine: voiceConfig.engine || 'auto',
@@ -287,7 +288,7 @@ async function requestVocallocal(payload) {
         return null
     }
 
-    const response = await fetch('/vocallocal/clips', {
+    const response = await fetch('/vocalLocal/clips', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
@@ -297,7 +298,7 @@ async function requestVocallocal(payload) {
 
     if (!response.ok) {
         const bodyText = await response.text()
-        throw new Error(`vocallocal request failed (${response.status}): ${bodyText}`)
+        throw new Error(`vocalLocal request failed (${response.status}): ${bodyText}`)
     }
 
     return response.json()
@@ -341,6 +342,15 @@ async function queueSlideNarration(slideId, requests) {
 export async function prefetchMainVocallocal(payload) {
     slideClipMap.clear()
     if (!isVocallocalEnabled()) {
+        return
+    }
+
+    if (config.vocalLocal.service === 'intellistar2') {
+        const queues = await buildIntellistar2Queues(payload)
+        for (const [slideId, queue] of queues) {
+            slideClipMap.set(slideId, queue)
+        }
+        await prefetchClipFiles([...queues.values()].flat())
         return
     }
 

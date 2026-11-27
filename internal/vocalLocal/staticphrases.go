@@ -1,4 +1,4 @@
-package vocallocal
+package vocalLocal
 
 import "fmt"
 
@@ -7,21 +7,21 @@ var staticPhraseSectionOrder = []string{"forecast", "current", "radar", "nationa
 var staticPhrases = map[string]map[string]map[string]string{
 	"en": {
 		"forecast": {
-			"monday":	"On Monday.",
-			"tuesday":	"On Tuesday.",
-			"wednesday":"On Wednesday.",
-			"thursday":	"On Thursday.",
-			"friday":	"On Friday.",
-			"saturday":	"On Saturday.",
-			"sunday":	"On Sunday.",
-			"tonight":	"For tonight.",
-			"mon_night": "Monday night.",
-			"tue_night": "Tuesday night.",
-			"wed_night": "Wednesday night.",
-			"thu_night": "Thursday night.",
-			"fri_night": "Friday night.",
-			"sat_night": "Saturday night.",
-			"sun_night": "Sunday night.",
+			"monday":        "On Monday.",
+			"tuesday":       "On Tuesday.",
+			"wednesday":     "On Wednesday.",
+			"thursday":      "On Thursday.",
+			"friday":        "On Friday.",
+			"saturday":      "On Saturday.",
+			"sunday":        "On Sunday.",
+			"tonight":       "For tonight.",
+			"mon_night":     "Monday night.",
+			"tue_night":     "Tuesday night.",
+			"wed_night":     "Wednesday night.",
+			"thu_night":     "Thursday night.",
+			"fri_night":     "Friday night.",
+			"sat_night":     "Saturday night.",
+			"sun_night":     "Sunday night.",
 			"intro_default": "Our extended forecast.",
 		},
 		"current": {
@@ -40,14 +40,14 @@ var staticPhrases = map[string]map[string]map[string]string{
 	},
 	"fr": {
 		"forecast": {
-			"monday":	"Lundi.",
-			"tuesday":	"Mardi.",
-			"wednesday":	"Mercredi.",
-			"thursday":	"Jeudi.",
-			"friday":	"Vendredi.",
-			"saturday":	"Samedi.",
-			"sunday":	"Dimanche.",
-			"tonight":	"Pour ce soir.",	
+			"monday":        "Lundi.",
+			"tuesday":       "Mardi.",
+			"wednesday":     "Mercredi.",
+			"thursday":      "Jeudi.",
+			"friday":        "Vendredi.",
+			"saturday":      "Samedi.",
+			"sunday":        "Dimanche.",
+			"tonight":       "Pour ce soir.",
 			"intro_default": "Notre prévision étendue.",
 		},
 		"current": {
