@@ -852,17 +852,23 @@
   display: flex;
   flex-direction: column;
 }
+/* The period at a glance: the icon on the left, the temperature beside it and the chance of precipitation
+   under that. Laid out sideways so it fits the strip's height at any video mode; top-aligned like the text,
+   since the strip's bottom edge sits under the LDL. */
 .ldl-shortterm-period-summary {
   position: relative;
-  display: flex;
-  text-align: center;
-  font-size : var(--text-xs);
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-content: start;
   align-items: center;
-  justify-content: space-between;
+  column-gap: 14px;
+  flex: none;
   height: 100%;
-  width: 10%;
-  padding: 8px 12px;
+  padding: 10px 26px 8px 0;
+  box-sizing: border-box;
+  font-size: var(--text-xs);
+  white-space: nowrap;
   border-radius: 0;
   border: 0;
   border-right: 1px solid rgba(205, 232, 255, 0.28);
@@ -881,7 +887,13 @@
   align-self: flex-start; /* top-aligned: the strip's bottom edge is hidden by the LDL, so this fits a third line */
 }
 .ldl-shortterm-period-title {
+  color: var(--text);
+  font-weight: 500;
   border-bottom: 0.8px solid var(--color-accent-dim);
+}
+.ldl-shortterm-pop {
+  align-self: start;
+  color: var(--text-soft);
 }
 /* ldl.js fits this to the lines the strip holds and scrolls it a line at a time when a forecast runs long. */
 #ldl-shortterm-period-narrative0 {
@@ -891,11 +903,13 @@
   padding-bottom: 0.1em; /* keeps the bottom line's descenders inside the clip */
 }
 .ldl-shortterm-icon {
+  grid-row: 1 / 3;
   width: 96px;
   height: 96px;
 }
 .ldl-shortterm-period-temp {
-  line-height: 0.7;
+  align-self: end;
+  line-height: 1;
   font-size: var(--text-xl);
   font-weight: 200;
   letter-spacing: -0.064em;
