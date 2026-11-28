@@ -667,7 +667,7 @@
   padding: 2%;
   box-sizing: border-box;
   line-height: 1.6;
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   overflow: hidden;
 }
 
