@@ -164,7 +164,7 @@ export let config = {
         "intervalMessages": [
           {
             "messageHeader": "Thanks for watching",
-            "messageBody": "METEOchannel is Saskatoon's own continuous automated weather channel. Local weather, when you want it, when you DON'T want it, and everything in between.",
+            "messageBody": "METEOchannel is Saskatoon's own continuous automated weather channel. Stay tuned for more hyper-local weather information.",
             "showBeforeProduct": "currentConditions", // which product to show the message before. options are the same as the products array above.
             "showAfterProduct": null, // which product to show the message after. options are the same as the products array above. if null, it will just show the message before the specified product and then continue with the normal ticker content.
             "scroll": true, // whether or not to scroll the message across the ticker. if false, it will just show the message in place of the normal ticker content for 15 seconds.
@@ -177,6 +177,22 @@ export let config = {
             "showAfterProduct": "dayTwo", // which product to show the message after. options are the same as the products array above. if null, it will just show the message before the specified product and then continue with the normal ticker content.
             "scroll": true, // whether or not to scroll the message across the ticker. if false, it will just show the message in place of the normal ticker content for 15 seconds.
             "displayInterval": 2 // show this message every x cycles of the city ticker. so if you have 3 products in the ticker and this message is set to show before dayOne, and the displayInterval is set to 2, then it will show this message before dayOne every 2 cycles of the ticker. so it would show before dayOne on the first cycle, then not show on the second cycle, then show again on the third cycle, and so on.
+          },
+          {
+            "messageHeader": "Mist Live",
+            "messageBody": "meteochannel is available exclusively on our partner's streaming platform, Mist Live! Visit www.mistlive.tv for more information.",
+            "showBeforeProduct": null,
+            "showAfterProduct": "dayOne",
+            "scroll": true,
+            "displayInterval": 4
+          },
+          {
+            "messageHeader": "Toll-free Weather Service",
+            "messageBody": "Did you know that we also operate a toll-free, dial-in weather service? Call +1 (833)-435-3397 for quick and easy access to official forecasts, conditions, and alerts. Visit www.teleweather.ca for more information.",
+            "showBeforeProduct": null,
+            "showAfterProduct": "dayTwo",
+            "scroll": true,
+            "displayInterval": 3
           }
         ]
       },
