@@ -136,6 +136,24 @@ function buildCurrentConditionClause(conditionText) {
     return `with ${lowered}`
 }
 
+// A forecast period's identity across TWC products: its local date plus D or N, e.g. "2026-12-01D".
+function periodKey(validTimeLocal, dayOrNight) {
+    return `${String(validTimeLocal ?? '').slice(0, 10)}${dayOrNight ?? ''}`
+}
+
+// periodKey -> vocal_key from TWC's v2 daily forecast, which the intellistar2 vocal local service
+// plays. Matched by date rather than position: the v2 and v3 forecasts roll over to the next day at
+// different times, so their period lists don't always start on the same day.
+function vocalKeysByPeriod(dailyForecasts) {
+    const keys = new Map()
+    for (const forecast of dailyForecasts ?? []) {
+        for (const period of [forecast.day, forecast.night]) {
+            if (period?.vocal_key) keys.set(periodKey(period.fcst_valid_local, period.day_ind), period.vocal_key)
+        }
+    }
+    return keys
+}
+
 function getIconPath(iconCode, dayOrNight) {
     const iconSet = weatherIcons[iconCode]
     if (!iconSet) {
@@ -308,9 +326,7 @@ export async function appendDatatoMain(locale, locType) {
 
             shortTermForecastPeriods = []
             const daypartData = forecast?.daypart?.[0]
-            // TWC's v2 daily forecast pairs each day/night with the v3 dayparts above, and carries the
-            // vocal_key the intellistar2 vocal local service plays.
-            const dailyVocalPeriods = wxData?.weather?.v2fcstdaily7?.forecasts ?? []
+            const vocalKeys = vocalKeysByPeriod(wxData?.weather?.v2fcstdaily7?.forecasts)
             const daypartNamesRaw = Array.isArray(daypartData?.daypartName) ? daypartData.daypartName : []
             for (let index = 0; index < daypartNamesRaw.length; index++) {
                 const title = daypartData?.daypartName?.[index]
@@ -336,7 +352,7 @@ export async function appendDatatoMain(locale, locType) {
                     precipChance,
                     iconCode,
                     dayOrNight: dayOrNight || 'D',
-                    vocalKey: dailyVocalPeriods[Math.floor(index / 2)]?.[index % 2 === 0 ? 'day' : 'night']?.vocal_key ?? '',
+                    vocalKey: vocalKeys.get(periodKey(forecast?.validTimeLocal?.[Math.floor(index / 2)], dayOrNight)) ?? '',
                 })
                 if (shortTermForecastPeriods.length >= 4) {
                     break
