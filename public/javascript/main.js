@@ -95,12 +95,16 @@ onHealth("backgroundSync", async ({ image, hidden }) => {
     console.log(logTheFrickinTime, "On-air background:", image);
 });
 
+// Every layout is DESIGN_HEIGHT lines tall and layoutWidth wide. aspect is the storage aspect ratio the viewport is
+// stretched to: NTSC and PAL reuse the VGA layout and scale its pixels non-uniformly, like SD video does.
+// autoSelect: whether 'auto' may pick the mode (PAL is only chosen explicitly).
+const DESIGN_HEIGHT = 1440;
 const VIDEO_MODES = Object.freeze({
-    vga:       { width: 1920, height: 1440, barWidth: "100%" },  // 4:3 - VGA
-    ntsc:      { width: 2160, height: 1440, barWidth: "100%" },  // 3:2 - NTSC
-    pal:       { width: 720,  height: 576,  barWidth: "100%" },  // 5:4 - PAL
-    tablet:    { width: 2304, height: 1440, barWidth: "100%" },  // 16:10 - tablet
-    hdtv:      { width: 2560, height: 1440, barWidth: "100%" },  // 16:9 - HDTV
+    vga:    { layoutWidth: 1920, aspect: 4 / 3,   barWidth: "100%", autoSelect: true },   // 4:3 - VGA
+    ntsc:   { layoutWidth: 1920, aspect: 3 / 2,   barWidth: "100%", autoSelect: true },   // 3:2 - NTSC, stretched VGA
+    pal:    { layoutWidth: 1920, aspect: 5 / 4,   barWidth: "100%", autoSelect: false },  // 5:4 - PAL, stretched VGA
+    tablet: { layoutWidth: 2304, aspect: 16 / 10, barWidth: "100%", autoSelect: true },   // 16:10 - tablet
+    hdtv:   { layoutWidth: 2560, aspect: 16 / 9,  barWidth: "100%", autoSelect: true },   // 16:9 - HDTV
 });
 
 const videoTypeParam = new URLSearchParams(window.location.search).get('videoType');
@@ -108,12 +112,14 @@ if (videoTypeParam !== null) {
     config.videoType = String(videoTypeParam).toLowerCase();
 }
 
+/** The configured video mode, or with 'auto' the autoSelect mode whose aspect ratio is closest to the window's. */
 function resolveVideoMode() {
     if (config.videoType !== 'auto') return config.videoType;
     const windowRatio = window.innerWidth / window.innerHeight;
     return Object.entries(VIDEO_MODES).reduce((best, [key, mode]) => {
-        const bestRatio = VIDEO_MODES[best].width / VIDEO_MODES[best].height;
-        const thisRatio = mode.width / mode.height;
+        if (!mode.autoSelect) return best;
+        const bestRatio = VIDEO_MODES[best].aspect;
+        const thisRatio = mode.aspect;
         return Math.abs(thisRatio - windowRatio) < Math.abs(bestRatio - windowRatio) ? key : best;
     }, 'vga');
 }
@@ -123,13 +129,15 @@ function viewportAspect() {
     const containerHeight = window.innerHeight;
     const resolvedType = resolveVideoMode();
     const mode = VIDEO_MODES[resolvedType] || VIDEO_MODES.vga;
-    const { width, barWidth } = mode;
+    const { layoutWidth, aspect, barWidth } = mode;
 
-    const scaleRatio = Math.min(containerWidth / width, containerHeight / mode.height);
-    const centeredLeft = (containerWidth - width * scaleRatio) / 2;
-    const centeredTop = (containerHeight - mode.height * scaleRatio) / 2;
+    // The largest box of the mode's aspect that fits the window; the layout is scaled into it on each axis.
+    const boxWidth = Math.min(containerWidth, containerHeight * aspect);
+    const boxHeight = boxWidth / aspect;
+    const centeredLeft = (containerWidth - boxWidth) / 2;
+    const centeredTop = (containerHeight - boxHeight) / 2;
 
-    viewport.style.cssText = `width:${width}px;transform-origin:top left;left:${centeredLeft}px;top:${centeredTop}px;transform:scale(${scaleRatio})`;
+    viewport.style.cssText = `width:${layoutWidth}px;transform-origin:top left;left:${centeredLeft}px;top:${centeredTop}px;transform:scale(${boxWidth / layoutWidth}, ${boxHeight / DESIGN_HEIGHT})`;
     
     contentArea.style.width = barWidth;
 

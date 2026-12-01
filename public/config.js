@@ -198,7 +198,7 @@ export let config = {
       },
       
       "topbarStyle": "domestic", // domestic or weatherscan.
-      "videoType": "auto", // sets the aspect ratio
+      "videoType": "auto", // sets the aspect ratio. auto picks vga, ntsc, tablet or hdtv by window shape, never pal.
       "systemTimeZone": "America/Regina", // tz_database. https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
       "tickerContent": "", // empty = hides scroll. add any text to it to show a crawl on the LDL.
     "overrideBackgroundImage": "", // skips the background rotation and uses the URL provided.

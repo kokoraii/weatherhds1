@@ -33,7 +33,7 @@ The alerts page will show an intro slide whenever there are no alerts in effect.
 
 - Built and designed for developers to adapt and improve the system.
 - Completely customizable locations, no automatic geolocation (`public/config.js`)
-- Switching between 4:3 (VGA), 16:9 (HDTV), 16:10 (Tablet), and 3:2 (NTSC DV) aspect ratios. Rendered at canvas sizes of 640x480, 854x480, 768x480 and 720x480 respectively, scaled to fit the viewport. This is controlled by `videoType` in the config.js file.
+- Switching between 4:3 (VGA), 3:2 (NTSC), 5:4 (PAL), 16:10 (Tablet), and 16:9 (HDTV) aspect ratios. Each is laid out 1440 lines high: VGA, Tablet and HDTV at 1920x1440, 2304x1440 and 2560x1440, while NTSC and PAL reuse the 1920x1440 VGA layout stretched to their aspect ratio, like SD video. The result is scaled to fit the viewport. This is controlled by `videoType` in the config.js file.
 - LDL only mode. Displays a black screen with only the LDL, which you could superimpose onto programming with OBS Studio. This is controlled by `presentationType` in the config.js file.
 - Switching between metric and imperial. (`public/config.js`)
 - Switching between static and animated weather icons. (`public/config.js`)
@@ -62,7 +62,7 @@ All configuration is now located in `public/config.js`.
   - `squareLogo`: Toggle square logo.
   - `bannerLogo`: Toggle banner logo.
   - `autorunOnStartup`: Auto-start presentation. Similar to toggling MAIN off.
-- `videoType`: Aspect ratio mode. (options: `vga`, `ntsc`, `hdtv`, `tablet`).
+- `videoType`: Aspect ratio mode. (options: `auto`, `vga`, `ntsc`, `pal`, `hdtv`, `tablet`). `auto` picks by window shape and never picks `pal`.
 - `systemTimeZone`: Time zone in [tz_database](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) format.
 - `tickerContent`: Text for the scrolling crawl on the LDL; empty string hides the crawl.
 - `overrideBackgroundImage`: URL to a custom background image; skips background rotation.
