@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
+  workflow_call: # stale-prerelease.yml builds its release binaries with this
 
 jobs:
   build:

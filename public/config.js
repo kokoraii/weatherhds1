@@ -717,4 +717,4 @@ export const holidayMapping = {
     "12-31": { name: "New Year's Eve", color0: "#d4aa45", color1: "#d4aa45", icon: "", banner: "" }
 }
 
-export const versionID = '26.10.29';
+export const versionID = '26.12.02';

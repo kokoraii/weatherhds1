@@ -82,10 +82,9 @@ function outline(shape, w, h) {
             path.quadraticCurveTo(0, h * 0.86, 0, h * 0.5);
             path.closePath();
             break;
-        case "interstate": // dipped top, bulging sides
-            path.moveTo(0, h * 0.12);
-            path.quadraticCurveTo(w / 4, -h * 0.02, w / 2, h * 0.08);
-            path.quadraticCurveTo(w * 0.75, -h * 0.02, w, h * 0.12);
+        case "interstate": // gently arched top (one curve, not two lobes), bulging sides
+            path.moveTo(0, h * 0.1);
+            path.quadraticCurveTo(w / 2, h * 0.01, w, h * 0.1);
             path.quadraticCurveTo(w * 1.04, h * 0.62, w / 2, h);
             path.quadraticCurveTo(-w * 0.04, h * 0.62, 0, h * 0.12);
             path.closePath();

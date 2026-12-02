@@ -1,0 +1,101 @@
+name: Stale Prerelease
+
+# Once main has gone three days without a push, the build there goes out as a prerelease, tagged
+# v<versionID> from public/config.js. A version that already has a release (this tag, or a release whose
+# title names it, like the manual "WeatherHDS version 26.10.29") is never published again, so bump
+# versionID to get the next one out.
+
+on:
+  schedule:
+    - cron: '0 12 * * *' # daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check for a stale, unreleased version
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Check
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STALE_DAYS: 3
+        run: |
+          set -euo pipefail
+          version=$(sed -nE "s/.*versionID\s*=\s*['\"]([^'\"]+)['\"].*/\1/p" public/config.js | head -n1)
+          if [ -z "$version" ]; then
+            echo "::error::No versionID in public/config.js"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          # The last commit on main stands in for the last push: a release tag also counts as a push to
+          # the repository, so the repository's own pushed_at would reset with every prerelease.
+          age_days=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
+          if [ "$age_days" -lt "$STALE_DAYS" ]; then
+            echo "::notice::main was pushed ${age_days} day(s) ago; waiting for ${STALE_DAYS}."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          published=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName,name \
+            | jq --arg v "$version" 'any(.[]; .tagName == "v" + $v or (.name | contains($v)))')
+          if [ "$published" = "true" ]; then
+            echo "::notice::Version ${version} is already released; bump versionID to publish another."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "::notice::main has been quiet for ${age_days} days; publishing ${version} as a prerelease."
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    uses: ./.github/workflows/build.yml
+
+  release:
+    name: Publish prerelease
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      # One zip per binary, as the releases have them. Artifacts lose the executable bit, so it is put back.
+      - name: Package
+        working-directory: artifacts
+        run: |
+          set -euo pipefail
+          for dir in */; do
+            name=${dir%/}
+            chmod +x "$name/$name"
+            (cd "$name" && zip -q "../$name.zip" "$name")
+          done
+          ls -l ./*.zip
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          gh release create "v$VERSION" artifacts/*.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "WeatherHDS version $VERSION" \
+            --notes "Automatic prerelease: main had no pushes for three days." \
+            --generate-notes
