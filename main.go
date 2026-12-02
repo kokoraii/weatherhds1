@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"embed"
+	"flag"
 	"log"
 
 	"weatherhds/internal/server"
@@ -12,7 +13,10 @@ import (
 var embeddedWebroot embed.FS
 
 func main() {
-	if err := server.Run(context.Background(), embeddedWebroot); err != nil {
+	var options server.Options
+	flag.BoolVar(&options.Dev, "dev", false, "live-apply HTML and CSS edits under public/ and turn on the page's dev keys")
+	flag.Parse()
+	if err := server.Run(context.Background(), embeddedWebroot, options); err != nil {
 		log.Fatal(err)
 	}
 }

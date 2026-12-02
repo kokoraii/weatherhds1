@@ -96,7 +96,8 @@ function getShortTermElements() {
         tempEl: getCachedElement('forecast-shortterm-temp'),
         textEl: getCachedElement('forecast-shortterm-text'),
         iconEl: getCachedElement('main-forecast-shortterm-icon'),
-        summaryEl: getCachedElement('forecast-shortterm-summary'),
+        // The weather video fills the whole slide, so it goes on the slide's container.
+        backgroundEl: getCachedElement('forecast-shortterm-content'),
     }
 }
 
@@ -175,7 +176,7 @@ export function renderShortTermPeriod(periodIndex, animate = false) {
     if (!period) {
         return
     }
-    const { titleEl, conditionEl, tempEl, textEl, iconEl, summaryEl } = getShortTermElements()
+    const { titleEl, conditionEl, tempEl, textEl, iconEl, backgroundEl } = getShortTermElements()
 
     if (titleEl) titleEl.textContent = period.title || ''
     if (conditionEl) conditionEl.textContent = period.condition || ''
@@ -196,9 +197,9 @@ export function renderShortTermPeriod(periodIndex, animate = false) {
         const iconPath = getIconPath(period.iconCode, period.dayOrNight)
         iconEl.src = weatherIconUrl(iconDir, iconPath)
     }
-    if (summaryEl) {
+    if (backgroundEl) {
         const avifPath = getAvifPath(period.iconCode)
-        setWeatherBackground(summaryEl, '--forecast-weather-bg', avifPath)
+        setWeatherBackground(backgroundEl, '--forecast-weather-bg', avifPath)
     }
 }
 

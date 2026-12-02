@@ -37,12 +37,7 @@
   padding: 0 20px;
   box-sizing: border-box;
   overflow: hidden;
-  backdrop-filter: blur(64px) saturate(185%);
-  -webkit-backdrop-filter: blur(64px) saturate(185%);
-  background-image: var(--glass-surface-soft);
-  border: var(--glass-border);
   border-radius: var(--radius);
-  box-shadow: var(--glass-highlight);
 }
 
 .slide-info-icon {
@@ -103,12 +98,7 @@
   height: 100%;
   padding: 0 12px;
   box-sizing: border-box;
-  backdrop-filter: blur(64px) saturate(185%);
-  -webkit-backdrop-filter: blur(64px) saturate(185%);
-  background-image: var(--glass-surface-soft);
-  border: var(--glass-border);
   border-radius: 8px;
-  box-shadow: var(--glass-highlight);
 }
 
 .main-upnext-carousel-current {
@@ -178,10 +168,6 @@
   height: 100%;
   padding: 0 12px;
   box-sizing: border-box;
-  backdrop-filter: blur(64px) saturate(185%);
-  -webkit-backdrop-filter: blur(64px) saturate(185%);
-  background-image: var(--glass-surface-soft);
-  border: var(--glass-border);
   border-radius: 8px;
   color: var(--text-soft);
   font-size: var(--text-sm);
@@ -189,7 +175,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-  box-shadow: var(--glass-highlight);
 }
 
 .upnext-list {
@@ -261,12 +246,27 @@
   z-index: -1;
   pointer-events: none;
   border-radius: var(--radius, 8px);
-  background-image: var(--gradient-slide);
+  background-image: var(--glass-gloss), var(--gradient-slide);
   background-size: 100% 100%;
   backdrop-filter: blur(112px) saturate(190%);
   -webkit-backdrop-filter: blur(112px) saturate(190%);
   border: var(--border-subtle, 1px solid rgba(255, 255, 255, 0.1));
   box-shadow: var(--glass-shadow);
+}
+
+/* A gel slab for smaller elements: the short-term summary, the current-conditions boxes, the slide title
+   and up-next pills. It blurs whatever is under it live, even in static-glass mode. The default radius
+   is in :where() so an element's own radius (the 8px pills) wins. */
+:where(.main-slide-subpanel) {
+  border-radius: var(--radius);
+}
+
+.main-slide-subpanel {
+  position: relative;
+  background-image: var(--glass-gloss), var(--gel-fill);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--blur-subpanel);
+  -webkit-backdrop-filter: var(--blur-subpanel);
 }
 
 /* STATION ID */
@@ -430,25 +430,14 @@
   height: 40%;
 }
 
+/* Each is a subpanel (.main-slide-subpanel), which gives it its gel surface. */
 .main-current-condtions-box {
   width: 30%;
   height: 100%;
   text-align: center;
   white-space: nowrap;
-  border-radius: var(--radius);
-  position: relative;
   overflow: hidden;
   font-size: var(--text-sm);
-  background-image: var(--glass-surface-soft);
-  background-size: 100% 100%;
-  backdrop-filter: blur(72px) saturate(185%);
-  -webkit-backdrop-filter: blur(72px) saturate(185%);
-  border: var(--glass-border);
-  box-shadow: 
-    0 16px 36px -10px rgba(0, 0, 0, 0.58),
-    var(--glass-highlight);
-  mask-image: radial-gradient(circle at center, black 60%, rgba(0,0,0,0.85) 100%);
-  -webkit-mask-image: radial-gradient(circle at center, black 60%, rgba(0,0,0,0.85) 100%);
 }
 
 .main-current-icon-container {
@@ -631,32 +620,77 @@
   display: flex;
   width: 100%;
   height: 100%;
-  justify-content: space-between;
+  padding: 24px;
+  flex-direction: column;
   align-items: stretch;
   gap: 22px;
-}
-
-.forecast-shortterm-summary {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0;
-  width: 18%;
-  min-width: 0;
-  height: 100%;
-  padding: 42px 14px 52px;
-  box-sizing: border-box;
-  border-radius: var(--radius);
-  text-shadow: 1px 1px 5px rgb(0, 0, 0);
+  /* The weather video (weather.js) fills the slide: clear over the summary, darkening behind the narrative. */
   background-image:
-    linear-gradient(180deg, rgba(2, 8, 18, 0.62), rgba(2, 8, 18, 0.82)),
+    linear-gradient(180deg, rgba(2, 8, 18, 0) 25%, rgba(2, 8, 18, 0.82) 60%),
     var(--forecast-weather-bg, none),
     var(--glass-surface-strong);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
+}
+
+/* The period in a gel bar across the top: its name on the left, the icon, condition and temperature on
+   the right. The weather video shows through around it. */
+.forecast-shortterm-summary {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  width: 100%;
+  min-width: 0;
+  height: 24%;
+  padding: 16px 44px;
+  border-radius: var(--radius-large);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
   overflow: hidden;
+}
+
+.forecast-shortterm-summary .forecast-shortterm-title {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-weight: 600;
+  font-size: var(--text-xl);
+  letter-spacing: 0.01em;
+}
+
+.forecast-shortterm-now {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 100%;
+}
+
+.forecast-shortterm-now .forecast-shortterm-icon {
+  width: auto;
+  height: 100%;
+  padding: 4px 0;
+}
+
+.forecast-shortterm-now .forecast-shortterm-condition {
+  width: auto;
+  max-width: 12ch;
+  text-align: right;
+  font-weight: 500;
+  color: var(--text-soft);
+}
+
+.forecast-shortterm-now .forecast-shortterm-temp {
+  width: auto;
+  font-size: 96pt;
+  font-weight: 300;
+}
+
+/* Only the weather video and the gel bar: the panel keeps its gloss, rim and shadow but drops its tint,
+   and its blur, which would blur the video itself. */
+.main-shortterm-slide-container::before {
+  background-image: var(--glass-gloss);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .forecast-shortterm-text {

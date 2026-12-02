@@ -964,7 +964,8 @@ function startWindJiggle(arrow, ticksOuter, ticksInner, baseAngle) {
     windJiggleTimeout = { cancel: () => { if (rafId) cancelAnimationFrame(rafId); rafId = null } }
 }
 
-function initCarousel() {
+// Lays the carousel out with the location at start first.
+function initCarousel(start) {
     const track = ldlDomCache.carouselTrack
     if (!track) return
     const locations = locationConfig.ldlLocations ?? []
@@ -975,12 +976,12 @@ function initCarousel() {
     track.style.transform = 'translateX(0)'
     carouselCurrentX = 0
 
-    fillCarouselTrack(track, locations)
+    fillCarouselTrack(track, locations, start)
 
-    setCarouselActiveLocation(0)
+    setCarouselActiveLocation(start)
 }
 
-function fillCarouselTrack(track, locations) {
+function fillCarouselTrack(track, locations, start) {
     const container = track.parentElement
     const currentBadge = ldlDomCache.carouselCurrent
     const visibleWidth = Math.max(0, (container?.clientWidth ?? 0) - (currentBadge?.offsetWidth ?? 0))
@@ -988,12 +989,12 @@ function fillCarouselTrack(track, locations) {
     let guard = 0
 
     while ((track.scrollWidth < targetWidth || track.children.length < 2) && guard < locations.length * 4) {
-        const locationIndex = guard % locations.length
+        const locationIndex = (start + guard) % locations.length
         appendCarouselPill(track, locations[locationIndex], locationIndex, false)
         guard++
     }
 
-    carouselTailIndex = guard % locations.length
+    carouselTailIndex = (start + guard) % locations.length
 }
 
 function appendCarouselPill(track, name, locationIndex, fadeIn) {
@@ -1247,7 +1248,8 @@ function runProgressBar() {
     }, totalDuration);
 }
 
-async function runInitialLDL() {
+// from: { location, slide } to start at, the top by default.
+async function runInitialLDL(from = { location: 0, slide: 0 }) {
     const ldlLocations = locationConfig.ldlLocations;
     
     if (!ldlLocations || ldlLocations.length === 0) {
@@ -1262,19 +1264,33 @@ async function runInitialLDL() {
         console.log(`${logTheFrickinTime()} LDL Locations:`, ldlLocations);
     }
 
-    ldlLocationIndex = 0;
-    ldlSlideIndex = 0;
+    ldlLocationIndex = from.location;
+    ldlSlideIndex = from.slide;
 
-    initCarousel()
+    // A restart (skip) can land mid-slide; clear what the old run left up.
+    for (const slideElement of Object.values(slideElementMap)) {
+        const el = slideElement()
+        if (el) el.style.display = 'none'
+    }
+    initCarousel(ldlLocationIndex)
     showLocationLabel()
     runProgressBar()
     await ctl.guard(LDLData())
     showLDLSlide()
 }
 
+// Restarts delta slides from the one showing, running on through the locations and wrapping at the ends.
+function skipLDL(delta) {
+    const slideCount = Object.keys(ldlPresentationSlides).length
+    const total = slideCount * locationConfig.ldlLocations.length
+    const step = (((ldlLocationIndex * slideCount + ldlSlideIndex + delta) % total) + total) % total
+    ctl.restartAt({ location: Math.floor(step / slideCount), slide: step % slideCount })
+}
+
 ctl.define({
     roots: () => [document.querySelector('.ldl-container')],
     start: runInitialLDL,
+    skip: skipLDL,
 })
 ctl.onStop(() => {
     stopWindJiggle()

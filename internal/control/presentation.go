@@ -12,6 +12,8 @@ func init() {
 		{"resume", "Carry on from a pause."},
 		{"pauseResume", "Pause, or resume if paused."},
 		{"letEnd", "Finish the current loop, then stop."},
+		{"next", "Skip to the next slide."},
+		{"previous", "Go back a slide."},
 	} {
 		register(Spec{Type: "presentation", Command: command.name, Help: command.help, Target: target})
 	}

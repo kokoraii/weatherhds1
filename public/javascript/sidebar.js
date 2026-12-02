@@ -156,6 +156,14 @@ function showSummaryLine(immediate = false) {
     }, SUMMARY_SLIDE_MS);
 }
 
+// Moves the summary delta lines from the one showing. lineIdx already points at the line after it.
+function skipSummaryLine(delta) {
+    if (!summaryRunning || !latestLines.length) return;
+    const count = latestLines.length;
+    lineIdx = (((lineIdx - 1 + delta) % count) + count) % count;
+    showSummaryLine(false);
+}
+
 const REFRESH_MS = 10 * 60 * 1000;
 
 const primaryGroup = locationConfig.localLocations.find(
@@ -217,6 +225,7 @@ ctl.define({
         ctl.frame(() => ctl.frame(refreshSidebar));
         ctl.every(refreshSidebar, REFRESH_MS);
     },
+    skip: skipSummaryLine,
 });
 ctl.onStop(() => {
     summaryRunning = false;

@@ -248,13 +248,23 @@ function updateSlideInfo(locationName, slideLabel, totalDuration) {
     }
 }
 
-// Plays the national segment as part of the main presentation, timed by its controller (ctl).
-export async function runRegionalPlayback(regions, callback, ctl) {
+const SLIDES_PER_REGION = 3;
+
+// Plays the national segment as part of the main presentation, timed by its controller (ctl). Its slides
+// count across the regions (three each): startAt is the one to begin at (negative counts from the end;
+// past the end goes straight on), and onSlide hears each one as it shows.
+export async function runRegionalPlayback(regions, callback, ctl, { startAt = 0, onSlide } = {}) {
     if (!regions?.length) {
         regions = getAllRegions();
     }
     if (regions.length === 0) {
         console.warn(log(), "No national locations configured");
+        callback?.();
+        return;
+    }
+    const total = regions.length * SLIDES_PER_REGION;
+    const first = startAt < 0 ? Math.max(0, total + startAt) : startAt;
+    if (first >= total) {
         callback?.();
         return;
     }
@@ -265,7 +275,8 @@ export async function runRegionalPlayback(regions, callback, ctl) {
 
     if (dom.radarRegionLabel) dom.radarRegionLabel.textContent = "Radar/Satellite";
 
-    for (const region of regions) {
+    for (let regionIndex = Math.floor(first / SLIDES_PER_REGION); regionIndex < regions.length; regionIndex++) {
+        const region = regions[regionIndex];
         console.log(log(), `National playback: ${region.name} (${region.country})`);
 
         const locationData = await ctl.guard(fetchRegionData(region.locations));
@@ -303,7 +314,10 @@ export async function runRegionalPlayback(regions, callback, ctl) {
             { id: "forecast2-national", label: forecast2Label },
         ];
 
-        for (const slide of slides) {
+        const firstSlide = regionIndex * SLIDES_PER_REGION < first ? first % SLIDES_PER_REGION : 0;
+        for (let slideIndex = firstSlide; slideIndex < slides.length; slideIndex++) {
+            const slide = slides[slideIndex];
+            onSlide?.(regionIndex * SLIDES_PER_REGION + slideIndex);
             updateSlideInfo(regionLabel, slide.label, SLIDE_DURATION);
             showSlide(slide.id, ctl);
             await ctl.wait(SLIDE_DURATION - SLIDE_EXIT_DURATION);

@@ -2,7 +2,7 @@ import * as liveConfig from "../config.js";
 import { on, reportsState, reportState } from "./events.js";
 
 // The page's presentations (main, ldl, sidebar, cityticker) and the commands the server can give them:
-// start, stop, kill, rebuild, pause, resume, pauseResume and letEnd.
+// start, stop, kill, rebuild, pause, resume, pauseResume, letEnd, next and previous.
 //
 // Each presentation's module describes it with define() and runs its timing through its controller:
 //   ctl.after(fn, ms)   a timeout that pauses with the presentation
@@ -14,6 +14,9 @@ import { on, reportsState, reportState } from "./events.js";
 // timers never fire and its waits never resolve, so an old async chain can't carry on beside a new one.
 // Modules call ctl.boundary() where their loop wraps; it returns false when the presentation was asked
 // to end there (letEnd), and stops it.
+//
+// next and previous go through the module's skip(delta). A module whose loop is a chain of timers skips by
+// starting a fresh run where it wants to be: ctl.restartAt(from), which hands from to its start.
 
 const PAUSED_CLASS = "presentation-paused";
 const STOPPED_CLASS = "presentation-stopped";
@@ -26,6 +29,7 @@ class Presentation {
     #ending = false;
     #roots = () => [];
     #start = null;
+    #skip = null;
     #pauseHooks = [];
     #resumeHooks = [];
     #stopHooks = [];
@@ -36,12 +40,19 @@ class Presentation {
     }
 
     /**
-     * Describes the presentation. roots: its top elements, which pause, fade and hide. start: begins its
-     * loop from the top, and may be async.
+     * Describes the presentation. roots: its top elements, which pause, fade and hide. start(from): begins
+     * its loop, from the top when from is undefined, and may be async. skip(delta): moves delta slides
+     * (1 or -1) from the one showing.
      */
-    define({ roots, start }) {
+    define({ roots, start, skip }) {
         this.#roots = roots;
         this.#start = start;
+        this.#skip = skip;
+    }
+
+    /** The presentation's top elements. */
+    get roots() {
+        return this.#roots();
     }
 
     /** Media and other work that CSS can't pause: hooks run on pause, resume and stop. */
@@ -129,15 +140,38 @@ class Presentation {
 
     // ---- commands ----
 
-    start() {
-        if (this.state === "running" || this.state === "paused" || this.state === "ending") {
-            throw new Error(`${this.name} is already running`);
-        }
+    start(from) {
+        if (this.#isOn()) throw new Error(`${this.name} is already running`);
         for (const root of this.#roots()) root.classList.remove(STOPPED_CLASS, PAUSED_CLASS, EXIT_CLASS);
         this.#run = { timers: new Set(), heldFrames: [], resumeWaiters: [] };
         this.#ending = false;
         this.#setState("running");
-        Promise.resolve(this.#start?.()).catch(error => console.error(`[presentation.js] ${this.name} failed:`, error));
+        Promise.resolve(this.#start?.(from)).catch(error => console.error(`[presentation.js] ${this.name} failed:`, error));
+    }
+
+    next() { this.skip(1); }
+    previous() { this.skip(-1); }
+
+    /**
+     * Moves delta slides, resuming a paused presentation: a restarted run's first await (its data) holds
+     * while paused, so a pause can't carry over without hiding the slide it skipped to.
+     */
+    skip(delta) {
+        if (!this.#isOn()) throw new Error(`${this.name} isn't running`);
+        if (!this.#skip) throw new Error(`${this.name} can't skip`);
+        if (this.paused) this.resume();
+        this.#skip(delta);
+    }
+
+    /**
+     * For a module's skip: ends this run and starts a new one at from, with no exit or hide in between.
+     * A pending letEnd carries over, and what waits on the stop (afterStop) keeps waiting.
+     */
+    restartAt(from) {
+        const ending = this.#ending;
+        this.#end(false);
+        this.start(from);
+        if (ending) this.letEnd();
     }
 
     /** Fades out, then stops. */
@@ -207,8 +241,9 @@ class Presentation {
         return this.#run !== null;
     }
 
-    // Ends the current run: its timers die and its stop hooks run.
-    #end() {
+    // Ends the current run: its timers die and its stop hooks run. Unless final is false (a restart), the
+    // presentation is then stopped.
+    #end(final = true) {
         const run = this.#run;
         for (const timer of run.timers) clearTimeout(timer.handle);
         run.timers.clear();
@@ -216,6 +251,7 @@ class Presentation {
         this.#ending = false;
         for (const root of this.#roots()) root.classList.remove(PAUSED_CLASS);
         for (const hook of this.#stopHooks) hook();
+        if (!final) return;
         this.#setState("stopped");
         for (const fn of this.#afterStop.splice(0)) fn();
     }
@@ -245,7 +281,7 @@ for (const [name, presentation] of Object.entries(presentations)) {
     reportsState(name, () => presentation.state);
 }
 
-const COMMANDS = new Set(["start", "stop", "kill", "rebuild", "pause", "resume", "pauseResume", "letEnd"]);
+const COMMANDS = new Set(["start", "stop", "kill", "rebuild", "pause", "resume", "pauseResume", "letEnd", "next", "previous"]);
 
 on("presentation", async message => {
     const presentation = presentations[message.target];

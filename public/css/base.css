@@ -31,9 +31,11 @@
   --text-temp-lo: var(--color-accent);
 
   /* Shape */
-  --radius: 14px;
+  --radius: 24px;
+  --radius-large: 32px;
   --outline-default: 4.8px solid #ffffff00;
   --blur-slide: blur(96px) saturate(185%);
+  --blur-subpanel: blur(18px) saturate(1.2); /* .main-slide-subpanel: live, static-glass mode included */
 
   /* Borders */
   --border-subtle: 1px solid rgba(202, 232, 255, 0.22);
@@ -45,8 +47,20 @@
   --glass-surface-strong: linear-gradient(145deg, rgba(3, 16, 31, 0.9), rgba(1, 5, 12, 0.86));
   --glass-tint: rgba(2, 8, 18, 0.56);
   --glass-border: 1px solid rgba(185, 224, 255, 0.18);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --glass-shadow: 0 12px 30px rgba(0, 0, 0, 0.3), var(--glass-highlight);
+  /* Glass reads as a thick slab of gel: a sharp rim catches light along the top edge, a soft sheen falls
+     from it, light pools along the bottom as if bent through the body, and the slab casts a shadow. It is
+     all shadows and gradients, painted once, so the look itself costs nothing per frame. The highlights
+     are tinted toward the accent blue rather than pure white. */
+  --glass-highlight:
+    inset 0 1.5px 0 rgba(200, 228, 255, 0.26),
+    inset 0 22px 28px -22px rgba(190, 222, 255, 0.13),
+    inset 0 -18px 30px -18px rgba(120, 196, 255, 0.26),
+    inset 0 0 0 1px rgba(190, 228, 255, 0.08);
+  --glass-shadow: 0 2px 4px rgba(0, 0, 0, 0.28), 0 18px 38px -8px rgba(0, 0, 0, 0.46), var(--glass-highlight);
+  /* The curved specular reflection across the top, layered over a glass surface. */
+  --glass-gloss: radial-gradient(130% 70% at 30% -18%, rgba(205, 230, 255, 0.11), rgba(205, 230, 255, 0.03) 45%, rgba(205, 230, 255, 0) 62%);
+  /* A subpanel's body: a bluer gel inside a panel, settling darker toward the bottom. */
+  --gel-fill: linear-gradient(180deg, rgba(110, 175, 235, 0.12), rgba(40, 90, 150, 0.08) 55%, rgba(2, 10, 24, 0.3));
 
   /* Type scale */
   --text-2xs: 18pt;
@@ -56,6 +70,7 @@
   --text-notthatsmall: 27pt;
   --text-md: 28pt;
   --text-lg: 32pt;
+  --text-lgr: 38pt;
   --text-xl: 46pt;
   --text-2xl: 48pt;
   --text-3xl: 72pt;
@@ -223,14 +238,10 @@ img[src*="/graphics/avif/"] {
 /* Performance-first DOM renderer.
    Live backdrop blur over large 1440p panels is the biggest old-GPU paint cost. */
 body.performance-static-glass .sidebar,
-body.performance-static-glass .slide-info-group,
-body.performance-static-glass .current-location-group,
 body.performance-static-glass .upnext-location-entry,
-body.performance-static-glass .main-upnext-carousel-entry,
 body.performance-static-glass .main-slide-panel,
 body.performance-static-glass .main-slide-panel::before,
 body.performance-static-glass #main-current-icon,
-body.performance-static-glass .main-current-condtions-box,
 body.performance-static-glass .main-intraday-period-title,
 body.performance-static-glass .intradayicon,
 body.performance-static-glass .main-intraday-temp-slider-container,
@@ -257,14 +268,10 @@ body.performance-static-glass .national-current-labels {
 }
 
 body.performance-static-glass .main-slide-panel::before,
-body.performance-static-glass .slide-info-group,
-body.performance-static-glass .current-location-group,
 body.performance-static-glass .upnext-location-entry,
-body.performance-static-glass .main-upnext-carousel-entry,
-body.performance-static-glass .main-current-condtions-box,
 body.performance-static-glass .left-container-radar,
 body.performance-static-glass .right-container-locations {
-  background-image: var(--glass-surface-soft);
+  background-image: var(--glass-gloss), var(--glass-surface-soft);
 }
 
 body.performance-static-glass .bumper-background-canvas::before {
@@ -295,12 +302,8 @@ body.performance-static-glass .upnext-reg-loc-header {
 }
 
 body.performance-cached-glass .sidebar,
-body.performance-cached-glass .slide-info-group,
-body.performance-cached-glass .current-location-group,
 body.performance-cached-glass .upnext-location-entry,
-body.performance-cached-glass .main-upnext-carousel-entry,
 body.performance-cached-glass .main-slide-panel,
-body.performance-cached-glass .main-current-condtions-box,
 body.performance-cached-glass .ldl-weather,
 body.performance-cached-glass .topbar,
 body.performance-cached-glass .cityticker,
@@ -311,21 +314,23 @@ body.performance-cached-glass .ldl-carousel-location-entry,
 body.performance-cached-glass .left-container-radar,
 body.performance-cached-glass .right-container-locations,
 body.performance-cached-glass .national-current-labels {
-  background-image: var(--glass-surface-soft), var(--cached-glass-bg) !important;
-  background-position: center, var(--glass-bg-x, 0) var(--glass-bg-y, 0) !important;
-  background-repeat: no-repeat, no-repeat !important;
-  background-size: auto, var(--glass-bg-w, 100%) var(--glass-bg-h, 100%) !important;
+  background-image: var(--glass-gloss), var(--glass-surface-soft), var(--cached-glass-bg) !important;
+  background-position: center, center, var(--glass-bg-x, 0) var(--glass-bg-y, 0) !important;
+  background-repeat: no-repeat, no-repeat, no-repeat !important;
+  background-size: auto, auto, var(--glass-bg-w, 100%) var(--glass-bg-h, 100%) !important;
 }
 
 body.performance-cached-glass .ldl-weather,
 body.performance-cached-glass .topbar,
 body.performance-cached-glass .sidebar {
-  background-image: linear-gradient(180deg, rgba(2, 8, 18, 0.72), rgba(2, 8, 18, 0.58)), var(--cached-glass-bg) !important;
+  background-image: var(--glass-gloss), linear-gradient(180deg, rgba(2, 8, 18, 0.72), rgba(2, 8, 18, 0.58)), var(--cached-glass-bg) !important;
 }
 
-body.performance-cached-glass .forecast-shortterm-summary {
+/* The short-term slide's weather video fills the panel instead of the glass (after the panel rule above,
+   so it wins); clear over the summary at the top, darkening behind the narrative. */
+body.performance-cached-glass .main-shortterm-slide-container {
   background-image:
-    linear-gradient(180deg, rgba(2, 8, 18, 0.62), rgba(2, 8, 18, 0.82)),
+    linear-gradient(180deg, rgba(2, 8, 18, 0) 25%, rgba(2, 8, 18, 0.82) 60%),
     var(--forecast-weather-bg, none),
     var(--glass-surface-strong) !important;
   background-position: center !important;
@@ -351,6 +356,24 @@ body.performance-cached-glass .forecast-shortterm-summary {
 .presentation-stopped,
 .presentation-stopped * {
   visibility: hidden !important;
+}
+
+/* Dev mode (dev.js): the presentation the keys drive, and the line saying which it is. */
+.dev-focus {
+  outline: 3px dashed #ffd400 !important;
+  outline-offset: -3px;
+}
+
+.dev-hud {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 10000;
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #ffd400;
+  font: 600 14px/1.4 monospace;
+  pointer-events: none;
 }
 
 /* hideBackground (main.js): the wallpaper fades out until a background is set again. */

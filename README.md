@@ -14,6 +14,20 @@ Requires Go 1.26.3 or newer. To build, run `go build -o weatherhds` in the proje
 
 The music streamer plays Ogg Opus directly. Other common audio formats and video containers with audio tracks are decoded and transcoded to Opus by FFmpeg. The standard Go build uses the `ffmpeg` executable from PATH for these files. The Windows portable build uses the native FFmpeg libraries by default and requires the MSYS2 CLANG64 FFmpeg development libraries; use `scripts/build-windows.ps1 -MediaBackend builtin` to build without those libraries. FFmpeg cannot play files with no audio stream, and supported codecs depend on the installed FFmpeg build.
 
+### Dev mode
+
+Run with `--dev` (`go run . --dev`) to work on the display. Saved CSS under `public/` swaps into open pages in place, and saved HTML reloads them. On the page, click a presentation to focus it (main to begin with; a dashed outline marks it), then:
+
+| Key | Action |
+|---|---|
+| `K` | Pause / resume |
+| `J` / `L` | Previous / next slide |
+| `P` | Kill the presentation |
+| `O` | Start, or rebuild if running |
+| `I` | Let it end after this loop |
+
+`next` and `previous` are also presentation commands, so the console and admin API can step slides too.
+
 ### Downloads
 
 - Download stable versions from the [Releases page](https://github.com/meowraii/weatherhds1/releases).

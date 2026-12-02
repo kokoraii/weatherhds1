@@ -200,7 +200,7 @@ function getMainUpNextQueueKey(queue) {
 
 function appendMainUpNextPill(track, item, itemIndex, fadeIn = false) {
     const el = document.createElement('div');
-    el.className = 'main-upnext-carousel-entry';
+    el.className = 'main-upnext-carousel-entry main-slide-subpanel';
     el.dataset.queueIndex = itemIndex;
     el.textContent = getUpNextDisplayName(item);
     if (fadeIn) {
@@ -670,11 +670,18 @@ function buildQueue() {
     return queue;
 }
 
-function runPresentation() {
+// Where the main presentation is, for skip(): the queue item, and the slide within it.
+let cursor = { item: 0, slide: 0 };
+let queueLength = 0;
+
+// from: { item, slide } to start at; a negative slide counts from the item's end (-1 is its last).
+function runPresentation(from = { item: 0, slide: 0 }) {
     const queue = buildQueue();
+    queueLength = queue.length;
     if (queue.length === 0) return;
 
-    let idx = 0;
+    let idx = from.item;
+    let startSlide = from.slide;
 
     function next() {
         if (idx >= queue.length) {
@@ -687,19 +694,22 @@ function runPresentation() {
         }
 
         const item = queue[idx];
+        cursor = { item: idx, slide: 0 };
         updateUpNext(queue, idx);
         idx++;
+        const startAt = startSlide;
+        startSlide = 0;
 
         switch (item.type) {
             case "primary":
             case "secondary":
-                runSlideSet(item.locationName, item.slides, item.type, next);
+                runSlideSet(item.locationName, item.slides, item.type, next, startAt);
                 break;
             case "bumper":
-                runBumperSlide(item.bumperId, item.upcomingRegions, next);
+                runBumperSlide(item.bumperId, item.upcomingRegions, next, startAt);
                 break;
             case "national":
-                runRegionalPlayback(item.regions, next, ctl);
+                runRegionalPlayback(item.regions, next, ctl, { startAt, onSlide: index => { cursor.slide = index; } });
                 break;
         }
     }
@@ -707,7 +717,19 @@ function runPresentation() {
     next();
 }
 
-async function runSlideSet(locationName, selectedPlaylist, locType, call) {
+// Restarts the main presentation delta slides from the one showing. Going past an item's last slide runs
+// on into the next item; going back past its first lands on the previous item's last.
+function skipMain(delta) {
+    let { item, slide } = cursor;
+    slide += delta;
+    if (slide < 0) {
+        item = (item - 1 + queueLength) % queueLength;
+        slide = -1;
+    }
+    ctl.restartAt({ item, slide });
+}
+
+async function runSlideSet(locationName, selectedPlaylist, locType, call, startAt = 0) {
     ctl.cancel(slideNearEnd);
     ctl.cancel(slideEnd);
 
@@ -760,7 +782,7 @@ async function runSlideSet(locationName, selectedPlaylist, locType, call) {
     totalSlideDurationMS = activeSlides.reduce((acc, slide) => acc + slide.duration, 0);
     totalSlideDurationSec = totalSlideDurationMS / 1000;
 
-    let slideIndex = 0;
+    let slideIndex = startAt < 0 ? Math.max(0, activeSlides.length + startAt) : startAt;
     let shortTermSequenceToken = 0;
 
     let isFreezing = null;
@@ -786,6 +808,7 @@ async function runSlideSet(locationName, selectedPlaylist, locType, call) {
 
         const slide = activeSlides[slideIndex];
         const el = document.getElementById(slide.htmlID);
+        cursor.slide = slideIndex;
 
         const mappedIcon = iconMappings.find(m => m.id === slide.htmlID);
         if (mappedIcon?.icon) {
@@ -1136,6 +1159,7 @@ function cancelSlideshow() {
 ctl.define({
     roots: () => [document.querySelector('.slides-block')],
     start: runPresentation,
+    skip: skipMain,
 });
 ctl.onPause(() => {
     vocalLocalContext?.suspend();
@@ -1216,12 +1240,13 @@ function runExtendedSlide() {
     }, slideDurationMS);
 }
 
-function runBumperSlide(bumperId, upcomingRegions, callback) {
+// startAt: a bumper is one slide, so 1 (skipped past) goes straight on.
+function runBumperSlide(bumperId, upcomingRegions, callback, startAt = 0) {
     ctl.cancel(slideNearEnd);
     ctl.cancel(slideEnd);
 
     const def = bumperDefs[bumperId];
-    if (!def) { callback?.(); return; }
+    if (!def || startAt > 0) { callback?.(); return; }
 
     domCache.bumperSlides.style.display = "flex";
     domCache.mainSlides.style.display = "none";

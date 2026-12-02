@@ -428,6 +428,17 @@ class CityTickerScroller {
         this.#run(++this.#runId);
     }
 
+    /** Drops the segment playing and plays the one delta (1 or -1) from it. */
+    skip(delta) {
+        if (!this.#running) return;
+        this.#runId++;
+        this.#cancelAnimations();
+        this.#wake?.();
+        if (delta > 0) this.#advance();
+        else this.#queueIndex = Math.max(0, this.#queueIndex + delta);
+        this.#run(this.#runId);
+    }
+
     stop() {
         this.#running = false;
         this.#runId++;
@@ -462,6 +473,7 @@ let scroller = null;
 ctl.define({
     roots: () => [document.querySelector(".cityticker")],
     start: buildCityTicker,
+    skip: delta => scroller?.skip(delta),
 });
 ctl.onPause(() => scroller?.pause());
 ctl.onResume(() => scroller?.resume());

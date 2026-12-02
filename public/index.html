@@ -39,6 +39,7 @@
         <script type="module" src="javascript/video-takeover.js" defer></script>
         <script type="module" src="javascript/changeset.js" defer></script>
         <script type="module" src="javascript/music_toast.js" defer></script>
+        <script type="module" src="javascript/dev.js" defer></script>
     </head>
 
     <body>
@@ -118,7 +119,7 @@
 
                     <div class="slides-block">
                         <div class="main-presentation-upnext">
-                            <div class="slide-info-group">
+                            <div class="slide-info-group main-slide-subpanel">
                                 <img src="/graphics/ux/thermometer-sun.svg" id="slide-info-icon" class="slide-info-icon" width="44" height="44">
                                 <div id="slide-info-name" class="slide-info-name">Current Conditions</div>
                                 <div class="slide-progress-track">
@@ -126,7 +127,7 @@
                                 </div>
                             </div>
                             <div class="upnext-locations-group">
-                                <div class="main-upnext-carousel-current current-location-group">
+                                <div class="main-upnext-carousel-current current-location-group main-slide-subpanel">
                                     <div class="current-location-icon"></div>
                                     <div class="current-location-name" id="upnext-current-location-name">Saskatoon</div>
                                 </div>
@@ -206,7 +207,7 @@
                                     <div class="main-current-rightcontainer main-slide-panel">
 
                                         <div class="main-current-conditions-slotone">
-                                            <div class="main-current-condtions-box">
+                                            <div class="main-current-condtions-box main-slide-subpanel">
 
                                                 <div class="main-current-boxlabel" id="main-current-windlabel">Wind</div>
                                                 <div class="main-current-icon-container">
@@ -216,7 +217,7 @@
                                                 <div id="main-current-windvalue-gust">Gusting to 512km/h</div>
 
                                             </div>
-                                            <div class="main-current-condtions-box">
+                                            <div class="main-current-condtions-box main-slide-subpanel">
 
                                                 <div class="main-current-boxlabel" id="main-current-feelslikelabel">Feels Like</div>
                                                 <div class="main-current-icon-container">
@@ -225,7 +226,7 @@
                                                 <div id="main-current-feelslikevalue">hi</div>
 
                                             </div>
-                                            <div class="main-current-condtions-box">
+                                            <div class="main-current-condtions-box main-slide-subpanel">
                                                 <div class="main-current-boxlabel" id="main-current-sunlabel">Sunrise & Sunset</div>
                                                 <div class="main-current-sunrisesunset-container">
                                                     <img class="main-current-sunicon" src="/graphics/smil/sunrise.svg">
@@ -351,14 +352,17 @@
                             </div>
 
                             <div id="forecast-shortterm" class="main-slide">
-                                <div class="main-shortterm-slide-container" id="forecast-shortterm-content">
-                                    <div class="forecast-shortterm-summary main-slide-panel" id="forecast-shortterm-summary">
+                                <div class="main-shortterm-slide-container main-slide-panel" id="forecast-shortterm-content">
+                                    <div class="forecast-shortterm-summary main-slide-subpanel" id="forecast-shortterm-summary">
                                         <div class="forecast-shortterm-title" id="forecast-shortterm-title"></div>
-                                        <img class="forecast-shortterm-icon" src="/graphics/smil/not-available.svg" id="main-forecast-shortterm-icon">
-                                        <div class="forecast-shortterm-condition" id="forecast-shortterm-condition"></div>
-                                        <div class="forecast-shortterm-temp" id="forecast-shortterm-temp"></div>
+                                        <div class="forecast-shortterm-now">
+                                            <img class="forecast-shortterm-icon" src="/graphics/smil/not-available.svg" id="main-forecast-shortterm-icon">
+                                            <div class="forecast-shortterm-condition" id="forecast-shortterm-condition"></div>
+                                            <div class="forecast-shortterm-temp" id="forecast-shortterm-temp"></div>
+                                        </div>
                                     </div>
-                                    <div class="forecast-shortterm-text main-slide-panel" id="forecast-shortterm-text"></div>
+
+                                    <div class="forecast-shortterm-text" id="forecast-shortterm-text">HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. HI. </div>
                                 </div>
                             </div>
 
@@ -745,7 +749,7 @@
                                             Tonight
                                         </span>
 
-                                        <span id="ldl-shortterm-period-narrative0">
+                                        <span class="ldl-shortterm-period-narrative" id="ldl-shortterm-period-narrative0">
                                             Partly cloudy early followed by increasing clouds with showers developing later in the day. High 18C. Winds WNW at 15 to 30 km/h. Chance of rain 40%.
                                         </span>
                                     </div>

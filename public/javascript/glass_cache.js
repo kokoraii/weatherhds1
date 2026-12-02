@@ -4,10 +4,7 @@ const perf = config.performance ?? {};
 
 const GLASS_SELECTOR = [
     ".sidebar",
-    ".slide-info-group",
-    ".current-location-group",
     ".upnext-location-entry",
-    ".main-upnext-carousel-entry",
     ".main-slide-panel",
     ".main-current-condtions-box",
     ".ldl-weather",

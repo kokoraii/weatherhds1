@@ -30,7 +30,12 @@ import (
 	"github.com/labstack/echo/v4/middleware"
 )
 
-func Run(ctx context.Context, embeddedWebroot fs.FS) error {
+// Options are the command-line switches.
+type Options struct {
+	Dev bool // --dev: see enableDev
+}
+
+func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 	// Ctrl+C or a service stop ends ctx, which tells the pages (shutDown) before the servers close.
 	ctx, stopSignals := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()
@@ -104,6 +109,11 @@ func Run(ctx context.Context, embeddedWebroot fs.FS) error {
 	hub, dispatcher := newChannel(versionID, logger, musicService, backgrounds, zone, videosDir)
 	stage := changeset.Open(workspaceDir)
 	handleChangeSets(dispatcher, stage, backgrounds)
+	if options.Dev {
+		if err := enableDev(ctx, hub, publicDir, logger); err != nil {
+			return err
+		}
+	}
 	go hub.Run(ctx)
 	go runHolidaySync(ctx, hub, zone)
 	startConsole(ctx, stopServer, cfg, runtimePaths, versionID, started, logger, broker, dispatcher, musicService, backgrounds, videosDir)
@@ -132,6 +142,10 @@ func Run(ctx context.Context, embeddedWebroot fs.FS) error {
 
 	e.GET("/config/keys", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]any{"twcApiKey": twcAPIKey})
+	})
+	// dev.js asks this once it has loaded, so it can't miss being told.
+	e.GET("/dev", func(c echo.Context) error {
+		return c.JSON(http.StatusOK, map[string]bool{"enabled": options.Dev})
 	})
 	e.GET("/heartbeat", func(c echo.Context) error {
 		c.Response().Header().Set("Cache-Control", "no-store")

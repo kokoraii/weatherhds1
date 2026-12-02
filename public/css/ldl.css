@@ -902,6 +902,9 @@
   box-sizing: content-box;
   padding-bottom: 0.1em; /* keeps the bottom line's descenders inside the clip */
 }
+.ldl-shortterm-period-narrative {
+  font-size: var(--text-lgr);
+}
 .ldl-shortterm-icon {
   grid-row: 1 / 3;
   width: 96px;
