@@ -1,8 +1,8 @@
-![WeatherHDS logo](https://github.com/meowraii/weatherhds1/blob/master/public/images/hdslogo_2024.png)
+![WeatherHDS logo](https://github.com/kokoraii/weatherhds1/blob/master/public/images/hdslogo_2024.png)
 
 # WeatherHDS (Weather HTML Display System)
 
-![WeatherHDS screenshots](https://github.com/meowraii/weatherhds1/blob/master/public/images/hds_screenshots.jpg)
+![WeatherHDS screenshots](https://github.com/kokoraii/weatherhds1/blob/master/public/images/hds_screenshots.jpg)
 
 ## Present continuous weather data on display screens, with easy deployment and free and open source software.
 
