@@ -1281,7 +1281,7 @@ function runBumperSlide(bumperId, upcomingRegions, callback, startAt = 0) {
         for (let i = upcomingRegions.length; i < regionEls.length; i++) { if (regionEls[i]) regionEls[i].innerText = ''; }
 
         const marquee = domCache.regionalBumperSubtext;
-        const networkName = brand?.networkName || config?.networkName || 'METEOchannel';
+        const networkName = brand?.networkName || config?.networkName || 'TeleWeather TV';
         marquee.innerText = ` ${networkName} `.repeat(50);
         startMarquee(marquee, { duration: 9000, gap: 360, delayBeforeStart: 0, duplicated: true, pauseOnHover: true });
 

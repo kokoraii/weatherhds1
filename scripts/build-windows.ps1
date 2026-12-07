@@ -282,8 +282,8 @@ go run github.com/josephspurrier/goversioninfo/cmd/goversioninfo@latest `
     -icon $icoPath `
     -product-name 'WeatherHDS Server' `
     -description 'WeatherHDS Server' `
-    -company 'METEOchannel / meowraii' `
-    -copyright 'Copyright (c) meowraii' `
+    -company 'kokoraii' `
+    -copyright 'Copyright (c) 2026 kokoraii' `
     -internal-name 'weatherhds' `
     -original-name 'WeatherHDS Server.exe' `
     -file-version $Version `

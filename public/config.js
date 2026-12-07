@@ -1,8 +1,8 @@
 // WeatherHDS system and presentation configuration.
 
 export let brand = {
-    "networkName": "METEOchannel",
-    "networkLogo": "/images/meteoch.png",
+    "networkName": "TeleWeather TV",
+    "networkLogo": "/images/teleweather_tv.svg",
     "providers": { // where we are carried
         "Mist Live": { // main sponsor
             "providerLogo": "/images/providers/MistLiveLogo.svg",
@@ -164,7 +164,7 @@ export let config = {
         "intervalMessages": [
           {
             "messageHeader": "Thanks for watching",
-            "messageBody": "METEOchannel is Saskatoon's own continuous automated weather channel. Stay tuned for more hyper-local weather information.",
+            "messageBody": "TeleWeather TV is Saskatoon's own continuous automated weather channel. Stay tuned for more hyper-local weather information.",
             "showBeforeProduct": "currentConditions", // which product to show the message before. options are the same as the products array above.
             "showAfterProduct": null, // which product to show the message after. options are the same as the products array above. if null, it will just show the message before the specified product and then continue with the normal ticker content.
             "scroll": true, // whether or not to scroll the message across the ticker. if false, it will just show the message in place of the normal ticker content for 15 seconds.
@@ -180,7 +180,7 @@ export let config = {
           },
           {
             "messageHeader": "Mist Live",
-            "messageBody": "meteochannel is available exclusively on our partner's streaming platform, Mist Live! Visit www.mistlive.tv for more information.",
+            "messageBody": "TeleWeather TV is available exclusively on our partner's streaming platform, Mist Live! Visit www.mistlive.tv for more information.",
             "showBeforeProduct": null,
             "showAfterProduct": "dayOne",
             "scroll": true,
@@ -622,7 +622,7 @@ export const stationIdBlurbs = {
     "Good morning! Afternoon! Or wherever you are.",
     "didy foid 😂✌️",
     "Love is always love",
-    "Better than Weatherscan, because unlike Weatherscaan, meteochannel is not discontinued.",
+    "Better than Weatherscan, because unlike Weatherscaan, TeleWeather TV is not discontinued.",
     "npm install opsec",
     "Here is your weather my"
   ],
