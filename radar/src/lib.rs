@@ -2,7 +2,7 @@
 //! cleans them up, estimates motion between them, and draws the interpolated loop over the map.
 //!
 //! The modules declared first are pure logic and run under `cargo test` natively. The rest needs a
-//! browser and only builds for wasm. public/javascript/radar.js is the only caller.
+//! browser and only builds for wasm. public/modules/radar.js is the only caller.
 
 pub mod config;
 pub mod flow;

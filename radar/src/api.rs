@@ -1,4 +1,4 @@
-//! The JavaScript-facing surface of the engine. See public/javascript/radar.js for how it is driven.
+//! The JavaScript-facing surface of the engine. See public/modules/radar.js for how it is driven.
 
 use crate::config::RadarConfig;
 use crate::engine::Engine;

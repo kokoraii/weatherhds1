@@ -1,4 +1,4 @@
-/* Scrolling text, driven by javascript/marquee.js (--mq-* variables are set per element there). */
+/* Scrolling text, driven by modules/marquee.js (--mq-* variables are set per element there). */
 
 .marquee-track {
   display: flex;
