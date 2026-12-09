@@ -1,5 +1,6 @@
-import { brand, versionID, bumperBackgroundsRandom, stationIdBlurbs } from "../config.js";
+import { brand, bumperBackgroundsRandom, stationIdBlurbs } from "../config.js";
 import { presentations } from "./presentation.js";
+import { serverVersion } from "./health.js";
 
 // The station ID is a bumper of the main presentation; its timers and clip pause and stop with it.
 const ctl = presentations.main;
@@ -17,7 +18,7 @@ const slideEl = document.querySelector('.station-id-slide');
 const blurbEl = document.getElementById('station-id-blurb');
 const networkLogoEl = document.getElementById('station-id-network-logo');
 
-document.getElementById('station-id-hdsver').innerText = versionID;
+serverVersion.then(version => { document.getElementById('station-id-hdsver').innerText = version; });
 document.getElementById('station-id-copyright').textContent = `This service uses WeatherHDS © ${new Date().getFullYear()} kokoraii`;
 networkLogoEl.src = brand.networkLogo;
 networkLogoEl.alt = brand.networkName;

@@ -482,6 +482,5 @@ ctl.onStop(() => {
     scroller = null;
 });
 
-document.addEventListener("DOMContentLoaded", () => {
-    if (config.cityTicker?.enabled) ctl.start();
-});
+// Module code runs after the document is parsed, so the ticker's elements are already there.
+if (config.cityTicker?.enabled) ctl.start();

@@ -1,4 +1,3 @@
-import { versionID } from "../config.js";
 
 // The page's realtime channel to the server: one WebSocket at /events carrying every message type
 // (format: internal/events/message.go). Modules handle their type with on(). A message that carries an
@@ -72,7 +71,7 @@ function connect() {
     socket = ws;
     ws.addEventListener("open", () => {
         retryMs = RETRY_MIN_MS;
-        send("health", "hello", { feed, version: versionID, presentations: currentState() });
+        send("health", "hello", { feed, presentations: currentState() });
         for (const listener of connectListeners) listener();
     });
     ws.addEventListener("message", event => {

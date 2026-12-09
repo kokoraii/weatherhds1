@@ -1,4 +1,5 @@
 import * as liveConfig from "../config.js";
+import { loadConfig } from "./config/load.js";
 import { on, reportsState, reportState } from "./events.js";
 
 // The page's presentations (main, ldl, sidebar, cityticker) and the commands the server can give them:
@@ -298,11 +299,11 @@ export function beforeRebuild(hook) {
 }
 
 /**
- * Re-reads config.js and copies its values into the config objects every module imported, so a rebuild
- * sees edits without reloading the page. Values a module copied out at load keep their old value.
+ * Re-reads the feed config and copies its values into the config objects every module imported, so a
+ * rebuild sees edits without reloading the page. Values a module copied out at load keep their old value.
  */
 export async function refreshConfig() {
-    const fresh = await import(`/config.js?v=${Date.now()}`);
+    const fresh = await loadConfig({ fresh: true });
     for (const [name, value] of Object.entries(fresh)) {
         const live = liveConfig[name];
         if (live && typeof live === "object" && value && typeof value === "object") {

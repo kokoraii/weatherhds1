@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const defaultEnvTemplate = `# WeatherHDS server settings. Display settings (units, time zone, ...) live in public/config.js.
+const defaultEnvTemplate = `# WeatherHDS server settings. Display settings (units, time zone, ...) live in public/configs/.
 TWC_API_KEY=
 # twc, openmeteo, or empty for twc when a key is set and openmeteo otherwise.
 DATA_PROVIDER=
@@ -27,7 +27,7 @@ type RuntimePaths struct {
 	WorkspaceDir string
 	PublicDir    string
 	AdminDir     string
-	ConfigPath   string
+	ConfigPath   string // public/config.js, the config loader every page module imports; restored if deleted
 	EnvPath      string
 }
 

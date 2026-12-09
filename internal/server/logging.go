@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 
@@ -56,17 +55,4 @@ func printStartupArt(w io.Writer) {
 		_, _ = fmt.Fprint(os.Stdout, "\x1Bc")
 		_, _ = fmt.Fprintln(w, string(decoded))
 	}
-}
-
-func loadVersionFromConfig(configPath string) string {
-	payload, err := os.ReadFile(configPath)
-	if err != nil {
-		return "unknown"
-	}
-	re := regexp.MustCompile(`versionID\s*=\s*['\"]([^'\"]+)['\"]`)
-	matches := re.FindStringSubmatch(string(payload))
-	if len(matches) < 2 {
-		return "unknown"
-	}
-	return strings.TrimSpace(matches[1])
 }

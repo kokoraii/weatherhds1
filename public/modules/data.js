@@ -118,6 +118,7 @@ async function setupAlertPolling(hasAlert) {
 
 async function checkAlerts() {
   const primaryLocation = locationConfig.localLocations.find(g => g.playlist === "primary")?.locations?.[0]?.name;
+  if (!primaryLocation) return; // national-only: no local area to watch
   const alertData = await requestAlertData(primaryLocation);
 
   if (alertData !== null) {

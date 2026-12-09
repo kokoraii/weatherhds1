@@ -1,5 +1,5 @@
 param(
-    [string]$Version = '26.05.29',
+    [string]$Version = '', # empty: from the git tag (git describe)
     [string]$Output = '',
     [ValidateSet('builtin', 'ffmpeg')]
     [string]$MediaBackend = 'ffmpeg',
@@ -8,6 +8,13 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+if (-not $Version) {
+    $Version = (git describe --tags --match 'v[0-9]*' --always --dirty).TrimStart('v')
+}
+# Windows file versions are numbers only: 26.12.07 out of 26.12.07-3-gabc1234.
+$fileVersion = ($Version -split '-')[0]
+if ($fileVersion -notmatch '^\d+(\.\d+){0,3}$') { $fileVersion = '0.0.0' }
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $pngPath = Join-Path $repoRoot 'public/images/favicon.png'
@@ -286,8 +293,8 @@ go run github.com/josephspurrier/goversioninfo/cmd/goversioninfo@latest `
     -copyright 'Copyright (c) 2026 kokoraii' `
     -internal-name 'weatherhds' `
     -original-name 'WeatherHDS Server.exe' `
-    -file-version $Version `
-    -product-version $Version `
+    -file-version $fileVersion `
+    -product-version $fileVersion `
     -propagate-ver-strings `
     $versionInfoPath
 
@@ -299,7 +306,7 @@ Push-Location $repoRoot
 try {
     $env:GOOS = 'windows'
     $env:GOARCH = 'amd64'
-    $buildArgs = @('build', '-trimpath', '-ldflags', '-s -w', '-o', $outputPath)
+    $buildArgs = @('build', '-trimpath', '-ldflags', "-s -w -X main.version=$Version", '-o', $outputPath)
     $buildTags = @()
     if ($MediaBackend -eq 'ffmpeg') {
         Initialize-FfmpegBuildEnvironment

@@ -32,7 +32,8 @@ import (
 
 // Options are the command-line switches.
 type Options struct {
-	Dev bool // --dev: see enableDev
+	Dev     bool   // --dev: see enableDev
+	Version string // the release, stamped into the binary from the git tag (main.version)
 }
 
 func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
@@ -56,7 +57,7 @@ func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 	twcAPIKey := strings.TrimSpace(os.Getenv("TWC_API_KEY"))
 	cfg := loadConfig()
 	publicDir := runtimePaths.PublicDir
-	versionID := loadVersionFromConfig(runtimePaths.ConfigPath)
+	versionID := options.Version
 	printStartupArt(broker)
 	logInfo(logger, "server", "==========================================================================================================")
 	logInfo(logger, "server", "WeatherHDS Server v%s", versionID)
@@ -377,7 +378,7 @@ func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 }
 
 // loadConfig reads the server's settings from the environment (.env), over these defaults. Display
-// settings, units and the time zone included, belong to the pages (public/config.js).
+// settings, units and the time zone included, belong to the pages (the feed configs in public/configs/).
 func loadConfig() AppConfig {
 	cfg := AppConfig{WebPort: 3000, AdminPort: 1005, SSHPort: 1015, CacheValidTime: 720, AlertPollIntNorm: 30, AlertPollIntSvr: 12}
 	cfg.DataProvider = strings.TrimSpace(os.Getenv("DATA_PROVIDER"))

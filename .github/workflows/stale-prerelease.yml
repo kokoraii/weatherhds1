@@ -1,9 +1,9 @@
 name: Stale Prerelease
 
 # Once main has gone three days without a push, the build there goes out as a prerelease, tagged
-# v<versionID> from public/config.js. A version that already has a release (this tag, or a release whose
-# title names it, like the manual "WeatherHDS version 26.10.29") is never published again, so bump
-# versionID to get the next one out.
+# v<YY.MM.DD> from the date of main's last commit. A version that already has a release (this tag, or a
+# release whose title names it, like the manual "WeatherHDS version 26.10.29") is never published again;
+# a new commit gets a new date, and so a new version.
 
 on:
   schedule:
@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the last commit's date names the version
 
       - name: Check
         id: check
@@ -31,11 +33,7 @@ jobs:
           STALE_DAYS: 3
         run: |
           set -euo pipefail
-          version=$(sed -nE "s/.*versionID\s*=\s*['\"]([^'\"]+)['\"].*/\1/p" public/config.js | head -n1)
-          if [ -z "$version" ]; then
-            echo "::error::No versionID in public/config.js"
-            exit 1
-          fi
+          version=$(TZ=UTC git log -1 --format=%cd --date=format-local:%y.%m.%d)
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
           # The last commit on main stands in for the last push: a release tag also counts as a push to
@@ -50,7 +48,7 @@ jobs:
           published=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName,name \
             | jq --arg v "$version" 'any(.[]; .tagName == "v" + $v or (.name | contains($v)))')
           if [ "$published" = "true" ]; then
-            echo "::notice::Version ${version} is already released; bump versionID to publish another."
+            echo "::notice::Version ${version} is already released; it changes with the next commit."
             echo "publish=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -62,6 +60,8 @@ jobs:
     needs: check
     if: needs.check.outputs.publish == 'true'
     uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.check.outputs.version }}
 
   release:
     name: Publish prerelease

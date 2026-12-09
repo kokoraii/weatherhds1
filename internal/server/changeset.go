@@ -71,9 +71,6 @@ func handleChangeSets(dispatcher *control.Dispatcher, stage *changeset.Stage, ba
 			message += "; replaced files backed up in " + result.BackupDir
 		}
 		message += "; pages: " + pages.Message
-		if slices.Contains(targets, "public/config.js") {
-			message += "; config.js changed: pages reload to pick it up"
-		}
 		return control.Outcome{Message: message, Result: pages.Result}, nil
 	})
 }

@@ -56,11 +56,7 @@ function getEngine() {
             }),
         ]);
         await init();
-        const backend = new URLSearchParams(window.location.search).get("radarBackend");
-        const engine = await RadarEngine.create(
-            { ...config.radar, ...(backend ? { backend } : {}) },
-            keys.twcApiKey,
-        );
+        const engine = await RadarEngine.create(config.radar, keys.twcApiKey);
         window.radarInventory = () => engine.inventory(); // for checking on loading from the console
 
         const loop = (now) => {

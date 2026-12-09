@@ -1,4 +1,5 @@
 import { config, locationConfig, bumperBackgroundsRandom, brand } from "../config.js";
+import { onPageLoad } from "./pageload.js";
 import { appendDatatoMain, animateIntraday, daypartNames, getShortTermPeriodCount, renderShortTermPeriod, runShortTermProduct, stopShortTermProduct } from "./weather.js";
 import { serverHealth } from "./data.js";
 import { runRegionalPlayback } from "./national.js";
@@ -1175,7 +1176,7 @@ ctl.onStop(() => {
     stopShortTermProduct();
 });
 
-window.addEventListener('load', () => {
+onPageLoad(() => {
     if (config.presentationConfig.autorunOnStartup === true && config.presentationConfig.main === true) {
         ctl.start();
     } else if (config.presentationConfig.main !== true) {

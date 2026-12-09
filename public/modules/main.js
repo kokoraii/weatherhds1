@@ -3,10 +3,10 @@ import { fetchOnlineBackground } from "./data.js";
 import "./glass_cache.js";
 import { sidebarEnabled } from "./layout.js";
 import { onHealth } from "./health.js";
+import { onPageLoad } from "./pageload.js";
 
 const performanceConfig = config.performance ?? {};
-const liveBlurParam = new URLSearchParams(window.location.search).get('liveBlur');
-if (performanceConfig.disableLiveBackdropBlur !== false && liveBlurParam !== 'true') {
+if (performanceConfig.disableLiveBackdropBlur !== false) {
     document.body.classList.add('performance-static-glass');
 }
 if (performanceConfig.lightweightMotion !== false) {
@@ -45,7 +45,7 @@ const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: config.systemTimeZone,
+    timeZone: config.systemTimeZone || undefined, // empty: the browser's zone
     hour12: true,
     hour: 'numeric',
     minute: '2-digit',
@@ -107,11 +107,6 @@ const VIDEO_MODES = Object.freeze({
     hdtv:   { layoutWidth: 2560, aspect: 16 / 9,  barWidth: "100%", autoSelect: true },   // 16:9 - HDTV
 });
 
-const videoTypeParam = new URLSearchParams(window.location.search).get('videoType');
-if (videoTypeParam !== null) {
-    config.videoType = String(videoTypeParam).toLowerCase();
-}
-
 /** The configured video mode, or with 'auto' the autoSelect mode whose aspect ratio is closest to the window's. */
 function resolveVideoMode() {
     if (config.videoType !== 'auto') return config.videoType;
@@ -163,42 +158,6 @@ window.addEventListener('resize', debounce(viewportAspect, 100));
 
 function presentationType() {
 
-    const mainPres = new URLSearchParams(window.location.search).get('main');
-    const ldlPres = new URLSearchParams(window.location.search).get('ldl');
-    const backgrounds = new URLSearchParams(window.location.search).get('backgrounds');
-    const repeatMain = new URLSearchParams(window.location.search).get('repeatMain');
-    const ldlBack = new URLSearchParams(window.location.search).get('ldlBack')
-    const providerLogo = new URLSearchParams(window.location.search).get('providerLogo')
-
-    if (mainPres !== null) {
-        const parsed = mainPres.toLowerCase() === 'true';
-        config.presentationConfig.main = parsed;
-    }
-
-    if (ldlPres !== null) {
-        const parsed = ldlPres.toLowerCase() === 'true';
-        config.presentationConfig.ldl = parsed;
-    }
-    
-    if (backgrounds !== null) {
-        const parsed = backgrounds.toLowerCase() === 'true';
-        config.presentationConfig.backgrounds = parsed;
-    }
-    if (repeatMain !== null) {
-        const parsed = repeatMain.toLowerCase() === 'true';
-        config.presentationConfig.repeatMain = parsed;
-    }
-
-    if (ldlBack !== null) {
-        const parsed = ldlBack.toLowerCase() === 'true';
-        config.presentationConfig.ldlBack = parsed;
-    }
-
-    if (providerLogo !== null) {
-        const parsed = providerLogo.toLowerCase() === 'true';
-        config.presentationConfig.providerLogo = parsed;
-    }
-
     // sidebar.js starts nothing when the sidebar is off; this just takes it out of the layout.
     if (!sidebarEnabled) {
         document.querySelector('.sidebar').style.display = 'none';
@@ -232,11 +191,11 @@ function presentationType() {
     }
 }
 
-window.onload = () => {
+onPageLoad(() => {
     viewportAspect();
     presentationType();
     initBackgrounds();
-};
+});
 
 const refreshInterval = config.refreshInterval * 60000;
 if (refreshInterval > 0) {

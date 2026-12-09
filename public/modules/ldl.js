@@ -105,7 +105,11 @@ const activeProviders = Object.values(brand.providers ?? {}).filter(p => p.showO
 
 const ldlProviderLogoEl = document.getElementById('ldl-provider-logo');
 function initProviderLogoCycler() {
-    if (!ldlProviderLogoEl || activeProviders.length === 0) return;
+    if (activeProviders.length === 0) {
+        // No providers: hide the slot rather than show an empty image's alt text.
+        ldlProviderLogoEl.closest('.provider-logo-container').style.display = 'none';
+        return;
+    }
 
     const setProvider = (provider) => {
         ldlProviderLogoEl.src = provider.providerLogo;

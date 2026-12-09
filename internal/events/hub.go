@@ -60,7 +60,7 @@ type waiter struct {
 	done    chan struct{}
 }
 
-// NewHub makes a hub for a server running this config version.
+// NewHub makes a hub for a server running this release; pages reload when it changes across a restart.
 func NewHub(version string, log Logger) *Hub {
 	bootID := make([]byte, 6)
 	_, _ = rand.Read(bootID)
@@ -171,7 +171,6 @@ func (h *Hub) receive(page *Page, message Message) {
 func (h *Hub) receiveHealth(page *Page, message Message) {
 	var args struct {
 		Feed          string          `json:"feed"`
-		Version       string          `json:"version"`
 		Presentations json.RawMessage `json:"presentations"`
 		Text          string          `json:"text"`
 	}
@@ -182,7 +181,7 @@ func (h *Hub) receiveHealth(page *Page, message Message) {
 		page.feed = args.Feed
 		page.state = args.Presentations
 		page.mu.Unlock()
-		h.log("page connected: feed %s from %s (page version %s)", page.Feed(), page.Addr, args.Version)
+		h.log("page connected: feed %s from %s", page.Feed(), page.Addr)
 	case "state":
 		page.mu.Lock()
 		page.state = args.Presentations

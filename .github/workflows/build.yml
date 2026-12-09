@@ -7,6 +7,11 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
   workflow_call: # stale-prerelease.yml builds its release binaries with this
+    inputs:
+      version:
+        description: Version to stamp into the binaries. Empty uses git describe.
+        type: string
+        default: ''
 
 jobs:
   build:
@@ -31,6 +36,8 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
+      with:
+        fetch-depth: 0 # tags, for git describe
 
     - name: Set up Go
       uses: actions/setup-go@v6
@@ -42,8 +49,11 @@ jobs:
       env:
         GOOS: ${{ matrix.goos }}
         GOARCH: ${{ matrix.goarch }}
+        VERSION: ${{ inputs.version }}
       run: |
-        go build -v -o ${{ matrix.output_name }}
+        # The release version comes from the git tag: v26.12.07, or v26.12.07-3-gabc1234 for later commits.
+        version=${VERSION:-$(git describe --tags --match 'v[0-9]*' --always --dirty)}
+        go build -v -ldflags "-X main.version=${version#v}" -o ${{ matrix.output_name }}
 
     - name: Upload Artifacts
       uses: actions/upload-artifact@v7

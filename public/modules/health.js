@@ -1,4 +1,3 @@
-import { versionID } from "../config.js";
 import { setServerHealth } from "./data.js";
 import { on, onDisconnect, unsupported } from "./events.js";
 
@@ -11,6 +10,11 @@ const log = (...args) => console.log(`[health.js] | ${new Date().toLocaleString(
 
 let watchdog = null;
 let firstBoot = null;
+let firstVersion = null; // the release this page's code came from
+let resolveVersion;
+
+/** The server's release (stamped from its git tag), once its first startUp arrives. */
+export const serverVersion = new Promise(resolve => { resolveVersion = resolve; });
 const others = new Map();
 
 /** Handles a health command that belongs to another module: backgroundSync. */
@@ -38,10 +42,11 @@ on("health", message => {
             heard();
             const { boot, version } = message.args;
             firstBoot ??= boot;
-            // Only after the server restarts: a page loaded with an edited config.js shouldn't reload forever
-            // against a server still running the old one.
-            if (boot !== firstBoot && version !== versionID) {
-                log(`Server restarted with version ${version} (this page is ${versionID}); reloading.`);
+            firstVersion ??= version;
+            resolveVersion(version);
+            // Only when the server restarts as a different release: the page's code came from the first one.
+            if (boot !== firstBoot && version !== firstVersion) {
+                log(`Server restarted with version ${version} (this page is ${firstVersion}); reloading.`);
                 window.location.reload();
             }
             break;

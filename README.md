@@ -35,7 +35,7 @@ Run with `--dev` (`go run . --dev`) to work on the display. Saved CSS under `pub
 
 ## Configuration
 
-Main presentation, LDL locations, and system settings can be edited in `public/config.js`. Always restart the server for config changes!
+Main presentation, LDL locations, and display settings live in the feed configs in `public/configs/` (`default.js` unless the URL names another; see URL parameters). Pages pick up edits on reload.
 
 The system rotates between locations once the last slide of the presentation is reached, it should loop back on the next location.
 
@@ -46,15 +46,15 @@ The alerts page will show an intro slide whenever there are no alerts in effect.
 ## Features
 
 - Built and designed for developers to adapt and improve the system.
-- Completely customizable locations, no automatic geolocation (`public/config.js`)
-- Switching between 4:3 (VGA), 3:2 (NTSC), 5:4 (PAL), 16:10 (Tablet), and 16:9 (HDTV) aspect ratios. Each is laid out 1440 lines high: VGA, Tablet and HDTV at 1920x1440, 2304x1440 and 2560x1440, while NTSC and PAL reuse the 1920x1440 VGA layout stretched to their aspect ratio, like SD video. The result is scaled to fit the viewport. This is controlled by `videoType` in the config.js file.
-- LDL only mode. Displays a black screen with only the LDL, which you could superimpose onto programming with OBS Studio. This is controlled by `presentationType` in the config.js file.
-- Switching between metric and imperial. (`public/config.js`)
-- Switching between static and animated weather icons. (`public/config.js`)
+- Completely customizable locations, no automatic geolocation (`public/configs/`)
+- Switching between 4:3 (VGA), 3:2 (NTSC), 5:4 (PAL), 16:10 (Tablet), and 16:9 (HDTV) aspect ratios. Each is laid out 1440 lines high: VGA, Tablet and HDTV at 1920x1440, 2304x1440 and 2560x1440, while NTSC and PAL reuse the 1920x1440 VGA layout stretched to their aspect ratio, like SD video. The result is scaled to fit the viewport. This is controlled by `videoType` in the feed config.
+- LDL only mode. Displays a black screen with only the LDL, which you could superimpose onto programming with OBS Studio. This is controlled by `presentationType` in the feed config.
+- Switching between metric and imperial. (`public/configs/`)
+- Switching between static and animated weather icons. (`public/configs/`)
 
 ## Config
 
-All configuration is now located in `public/config.js`.
+Page configuration is in the feed configs in `public/configs/`; server settings are in `.env`.
 
 ### Global Configuration
 
@@ -93,7 +93,7 @@ pip install pillow playwright
 python scripts/svg2avif.py
 ```
 
-Then set `animatedIconFormat` to `"avif"` in `public/config.js` and restart. It renders each frame in your installed Edge or Chrome (or `playwright install chromium`) and works out every icon's loop length from its SVG timing, so loops are seamless. Useful flags: `--size` (default 160), `--fps` (default 20), `--quality`, `--force`, `--jobs`. Run `python scripts/svg2avif.py --help` for all of them.
+Then set `animatedIconFormat` to `"avif"` in your feed config and reload. It renders each frame in your installed Edge or Chrome (or `playwright install chromium`) and works out every icon's loop length from its SVG timing, so loops are seamless. Useful flags: `--size` (default 160), `--fps` (default 20), `--quality`, `--force`, `--jobs`. Run `python scripts/svg2avif.py --help` for all of them.
 
 The animated weather backgrounds in `public/images/avif` are decoded on the CPU frame by frame too. `python scripts/shrink_backgrounds.py` (needs ffmpeg with libsvtav1) re-encodes them in place to 540 px tall at 30 fps, which matches the panels they fill; it skips files already that small, so new backgrounds can be dropped in and the script re-run.
 
@@ -101,7 +101,7 @@ The animated weather backgrounds in `public/images/avif` are decoded on the CPU 
 
 The server reads its settings from `.env` (created on first run). Display settings, units and the time zone included, are the page's: the page asks for weather in `config.units` and shows times in `systemTimeZone`, so one server can feed pages set up differently.
 
-- `units` (in `public/config.js`): Measurement units the page requests: `m` metric, `e` imperial, `h` hybrid, `s` SI.
+- `units` (in the feed config): Measurement units the page requests: `m` metric, `e` imperial, `h` hybrid, `s` SI.
 - `DATA_PROVIDER`: Where weather data comes from. `twc` uses weather.com and needs `TWC_API_KEY`. `openmeteo` uses the free [Open-Meteo](https://open-meteo.com) APIs with no key, but has no weather alerts, no cloud ceiling, and no pollen outside Europe. Left empty, it uses `twc` when a key is set and `openmeteo` otherwise. The radar still loads from weather.com and needs the key either way.
 - `WEB_PORT` (or `PORT`): Port for the web server (default 3000).
 - `ADMIN_PORT`: Port for the admin panel (default 1005). `SSH_PORT`: the SSH console (default 1015).
@@ -111,14 +111,11 @@ The server reads its settings from `.env` (created on first run). Display settin
 
 ### URL parameters
 
-*Example: `http://localhost:3000/?videoType=hdtv&ldl=true&background=true`*
+*Example: `http://localhost:3000/?config=/configs/sk_regional.js&override={"videoType":"hdtv","ldl":false}`*
 
-- `videoType`: Sets the video type. Please see entry #3 of features.
-- `main`: Enables/disables main presentation mode.
-- `ldl`: Enables/disables LDL mode.
-- `backgrounds`: Enables/disables backgrounds in the presentation.
-- `repeatMain`: When true, loops the main presentation.
-- `ldlClock`: Toggles the LDL clock independently of global `ldlClock` setting.
+- `config`: The feed config to run, a path on this server. Defaults to `/configs/default.js`. Feed configs are laid over the built-in config (`public/modules/config/builtin.js`), so they only need what they change. If the feed config can't be loaded, the page runs the built-in config alone, which shows the national segment only.
+- `override`: A JSON object of config keys to values, applied on top of the feed config. A key is a dotted path that must already exist in the config: the full path (`config.presentationConfig.ldl`) or any unambiguous ending of one (`ldl`, `presentationConfig.ldl`). Objects merge; anything else replaces. Bad JSON, unknown keys and ambiguous keys are logged to the console and skipped. For example: `{"units":"e"}`, `{"sidebar":false,"topbar":true}`, `{"radar.backend":"webgl"}`, `{"disableLiveBackdropBlur":false}`. Use `encodeURIComponent` on the JSON if it contains `+`, `&` or `#`.
+- `feed`: The feed name the page reports to the server, for addressing commands (default `default`).
 
 ## LLM Assistance Disclaimer
 WeatherHDS was programmed with the assistance of a Large Language Model (LLM). If you do not like this, then do not use the program... or do. Whatever you want, because I don't really care.

@@ -2,7 +2,7 @@ import { on, unsupported } from "./events.js";
 import { presentations } from "./presentation.js";
 
 // What the page does when a change set goes live (changeSet provisioned): each presentation's presControl
-// action, or a reload if none was set or any asked for one. rebuild re-reads config.js and fresh data
+// action, or a reload if none was set or any asked for one. rebuild re-reads the feed config and fresh data
 // without reloading; scripts and styles the page has already loaded only change on a reload.
 on("changeSet", message => {
     if (message.command !== "provisioned") unsupported(message);
