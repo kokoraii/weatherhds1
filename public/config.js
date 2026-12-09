@@ -180,7 +180,7 @@ export let config = {
           },
           {
             "messageHeader": "Mist Live",
-            "messageBody": "TeleWeather TV is available exclusively on our partner's streaming platform, Mist Live! Visit www.mistlive.tv for more information.",
+            "messageBody": "TeleWeather TV is available only on Mist Live at this time. Visit www.mistlive.tv for more information.",
             "showBeforeProduct": null,
             "showAfterProduct": "dayOne",
             "scroll": true,
