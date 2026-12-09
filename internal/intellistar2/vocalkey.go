@@ -1,6 +1,7 @@
 package intellistar2
 
 import (
+	"slices"
 	"strings"
 )
 
@@ -147,11 +148,23 @@ func windTokens(field string) []windToken {
 	return tokens
 }
 
-// Intro returns one of an intro record's clips, chosen by pick (given the clip count).
-func (v *VoiceSet) Intro(record string, pick func(n int) int) (string, bool) {
+// introClip is one clip of an intro record. Generic clips (codes like CC_DEFAULT1) stand alone; the
+// others (CC_INTRO1) lead into the data spoken after them.
+type introClip struct {
+	path    string
+	generic bool
+}
+
+// Intro returns one of an intro record's clips, chosen by pick (given the clip count). An intro followed
+// by spoken data (withData) picks from the record's lead-in clips, one with nothing after it from the
+// generic ones; a record with only one kind uses those either way.
+func (v *VoiceSet) Intro(record string, withData bool, pick func(n int) int) (string, bool) {
 	intros := v.intros[record]
 	if len(intros) == 0 {
 		return "", false
 	}
-	return intros[pick(len(intros))], true
+	if fitting := slices.DeleteFunc(slices.Clone(intros), func(c introClip) bool { return c.generic == withData }); len(fitting) > 0 {
+		intros = fitting
+	}
+	return intros[pick(len(intros))].path, true
 }

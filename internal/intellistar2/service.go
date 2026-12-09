@@ -67,14 +67,14 @@ func (s *Service) Render(request RenderRequest) (RenderResponse, error) {
 	}
 
 	var clips, missing []string
+	keyClips, keyMissing := set.Resolve(request.VocalKey, request.IgnoreImperial)
 	if request.Intro != "" {
-		if intro, ok := set.Intro(request.Intro, rand.IntN); ok {
+		if intro, ok := set.Intro(request.Intro, len(keyClips) > 0, rand.IntN); ok {
 			clips = append(clips, intro)
 		} else {
 			missing = append(missing, "intro:"+request.Intro)
 		}
 	}
-	keyClips, keyMissing := set.Resolve(request.VocalKey, request.IgnoreImperial)
 	clips = append(clips, keyClips...)
 	missing = append(missing, keyMissing...)
 	response := RenderResponse{Clips: clips, Missing: missing}

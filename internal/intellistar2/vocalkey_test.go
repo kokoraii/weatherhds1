@@ -96,3 +96,33 @@ func writeTestWAV(t *testing.T, path string, format pcmFormat, samples []byte) {
 		t.Fatal(err)
 	}
 }
+
+func TestIntroPicksLeadInBeforeDataAndGenericAlone(t *testing.T) {
+	set := &VoiceSet{intros: map[string][]introClip{
+		"CurrentObservations": {
+			{path: "CC_INTRO1.wav"}, {path: "CC_INTRO2.wav"},
+			{path: "CC_DEFAULT1.wav", generic: true}, {path: "CC_DEFAULT2.wav", generic: true},
+		},
+		"LocalRadar": {{path: "LRADAR_DEFAULT1.wav", generic: true}},
+	}}
+	seen := func(record string, withData bool) []string {
+		var paths []string
+		for i := range 4 {
+			path, _ := set.Intro(record, withData, func(n int) int { return i % n })
+			if !slices.Contains(paths, path) {
+				paths = append(paths, path)
+			}
+		}
+		return paths
+	}
+	if got := seen("CurrentObservations", true); !slices.Equal(got, []string{"CC_INTRO1.wav", "CC_INTRO2.wav"}) {
+		t.Errorf("with data: got %v", got)
+	}
+	if got := seen("CurrentObservations", false); !slices.Equal(got, []string{"CC_DEFAULT1.wav", "CC_DEFAULT2.wav"}) {
+		t.Errorf("alone: got %v", got)
+	}
+	// A record with only generic clips still has an intro when data follows.
+	if got := seen("LocalRadar", true); !slices.Equal(got, []string{"LRADAR_DEFAULT1.wav"}) {
+		t.Errorf("generic-only record: got %v", got)
+	}
+}

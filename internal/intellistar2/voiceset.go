@@ -14,7 +14,7 @@ import (
 // intro records. Clip paths are relative to public/audio.
 type VoiceSet struct {
 	tables map[tableID]table
-	intros map[string][]string // intro record name (CurrentObservations, ...) -> clip paths
+	intros map[string][]introClip // intro record name (CurrentObservations, ...) -> its clips
 }
 
 // tableID is an AudioClipConfig entry's code pair, e.g. {"TH", ""} or {"W", "IR"}.
@@ -49,6 +49,7 @@ type introConfigXML struct {
 	Records []struct {
 		XMLName xml.Name
 		Intros  []struct {
+			Code     string `xml:"code"`
 			ClipPath string `xml:"clipPath"`
 		} `xml:"intro"`
 	} `xml:",any"`
@@ -66,7 +67,7 @@ func LoadVoiceSet(audioDir, voice string) (*VoiceSet, error) {
 	if err := readXML(filepath.Join(configDir, "AudioClipConfig.xml"), &clipConfig); err != nil {
 		return nil, err
 	}
-	set := &VoiceSet{tables: map[tableID]table{}, intros: map[string][]string{}}
+	set := &VoiceSet{tables: map[tableID]table{}, intros: map[string][]introClip{}}
 	mappings := map[string]mappingXML{}
 	for _, entry := range clipConfig.Entries {
 		dir, err := audioRelative(entry.Dir)
@@ -103,7 +104,8 @@ func LoadVoiceSet(audioDir, voice string) (*VoiceSet, error) {
 			if err != nil {
 				return nil, err
 			}
-			set.intros[record.XMLName.Local] = append(set.intros[record.XMLName.Local], path)
+			clip := introClip{path: path, generic: strings.Contains(intro.Code, "DEFAULT")}
+			set.intros[record.XMLName.Local] = append(set.intros[record.XMLName.Local], clip)
 		}
 	}
 	return set, nil
