@@ -1,6 +1,5 @@
 export let imageIndex;
 export let locationsList;
-export let units;
 export let serverHealth = 0; // 1 when the server is unreachable: the client falls back to its standby slides. Set by health.js.
 
 let onlineBg;
@@ -11,7 +10,7 @@ const requestCache = new Map();
 const inFlightRequests = new Map();
 
 import { requestBulletinCrawl, cancelBulletinCrawl } from "./ldl.js";
-import { config, serverConfig, locationConfig } from "../config.js";
+import { config, locationConfig } from "../config.js";
 import { beforeRebuild, presentations } from "./presentation.js";
 
 // A rebuilt presentation fetches fresh weather rather than the last two minutes' cache.
@@ -44,49 +43,17 @@ async function cachedJSONRequest(key, url, options = {}) {
   return request;
 }
 
+// The weather for a location, in config.units: the server converts to whatever units the page asks for.
 export async function requestWxData(location, locType) {
-  let wxData = {
-    metadata: null,
-    weather: null
-  };
-
   try {
-    wxData = await cachedJSONRequest(
-      `wx:${locType}:${location}`,
-      `/data/${encodeURIComponent(location)}?locType=${locType}`
+    return await cachedJSONRequest(
+      `wx:${locType}:${config.units}:${location}`,
+      `/data/${encodeURIComponent(location)}?locType=${locType}&units=${config.units}`
     );
   } catch (error) {
     console.error(logTheFrickinTime, "Error fetching weather data from backend:", error);
-
-    try {
-      const wxResponseLocData = await fetch(
-        `https://api.weather.com/v3/location/search?query=${location}&locationType=city&language=en-CA&format=json&apiKey=${serverConfig.twcApiKey}`
-      );
-
-      const wxDataLoc = await wxResponseLocData.json();
-
-      wxData = {
-        metadata: {
-          localeData: {
-            localeName: wxDataLoc.location.city[0],
-            adminDistrict: wxDataLoc.location.adminDistrict[0],
-            country: wxDataLoc.location.country[0],
-            countryCode: wxDataLoc.location.countryCode[0],
-            lat: wxDataLoc.location.latitude[0],
-            lon: wxDataLoc.location.longitude[0],
-            postalKey: wxDataLoc.location.postalKey[0],
-          },
-          units: serverConfig.units,
-          hdsLocType: "national",
-        },
-        weather: null,
-      };
-    } catch (fallbackError) {
-      console.error(logTheFrickinTime, "Fallback weather fetch also failed:", fallbackError);
-    }
+    return { metadata: null, weather: null };
   }
-
-  return wxData;
 }
 
 export async function requestAlertData(location) {
@@ -136,12 +103,16 @@ export function setServerHealth(value) {
 
 let alertRegistry = {};
 let alertPollTimer = null;
+// Minutes between alert checks, from the server's .env (GET /config/server). Fetched until it succeeds.
+let alertPollIntervals = null;
 
-function setupAlertPolling(hasAlert) {
+async function setupAlertPolling(hasAlert) {
+  alertPollIntervals ??= await fetch("/config/server").then(response => response.json()).catch(() => null);
   if (alertPollTimer) clearInterval(alertPollTimer);
-  const interval = hasAlert
-    ? serverConfig.alertPollIntervalSevere * 60000
-    : serverConfig.alertPollIntervalNormal * 60000;
+  const minutes = alertPollIntervals === null
+    ? 1 // server unreachable: try again shortly
+    : hasAlert ? alertPollIntervals.alertPollIntervalSevere : alertPollIntervals.alertPollIntervalNormal;
+  const interval = minutes * 60000;
   alertPollTimer = setInterval(checkAlerts, interval);
 }
 

@@ -13,7 +13,7 @@ let watchdog = null;
 let firstBoot = null;
 const others = new Map();
 
-/** Handles a health command that belongs to another module: backgroundSync, holidaySync. */
+/** Handles a health command that belongs to another module: backgroundSync. */
 export function onHealth(command, handler) {
     others.set(command, handler);
 }

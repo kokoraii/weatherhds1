@@ -23,17 +23,14 @@ const (
 // cloud ceiling, so those come back empty (no alerts, null ceiling).
 type OpenMeteoClient struct {
 	httpClient      *http.Client
-	units           units
 	persistentCache LocaleStore
 	cache           TTLStore
 	logf            func(format string, args ...any)
 }
 
-// NewOpenMeteoClient takes the TWC units code from serverConfig.units ("e", "m", "h" or "s").
-func NewOpenMeteoClient(httpClient *http.Client, unitsCode string, persistentCache LocaleStore, cache TTLStore, logf func(format string, args ...any)) *OpenMeteoClient {
+func NewOpenMeteoClient(httpClient *http.Client, persistentCache LocaleStore, cache TTLStore, logf func(format string, args ...any)) *OpenMeteoClient {
 	return &OpenMeteoClient{
 		httpClient:      httpClient,
-		units:           units(unitsCode),
 		persistentCache: persistentCache,
 		cache:           cache,
 		logf:            logf,
@@ -71,12 +68,12 @@ func (o *OpenMeteoClient) LoadLocaleData(ctx context.Context, location string) (
 	return result, nil
 }
 
-func (o *OpenMeteoClient) LoadWeatherData(ctx context.Context, locale LocaleData, locType string) (CachedWeatherData, error) {
+func (o *OpenMeteoClient) LoadWeatherData(ctx context.Context, locale LocaleData, locType string, units Units) (CachedWeatherData, error) {
 	forecast, err := o.loadForecast(ctx, locale)
 	if err != nil {
 		return nil, err
 	}
-	b := newForecastBuilder(forecast, o.units, time.Now())
+	b := newForecastBuilder(forecast, units, time.Now())
 	switch locType {
 	case "primary", "ldl":
 		airQuality, err := o.loadAirQuality(ctx, locale)

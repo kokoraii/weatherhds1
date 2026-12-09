@@ -1,5 +1,5 @@
 import { requestWxData } from './data.js';
-import { weatherIcons, locationConfig, serverConfig, displayUnits, config } from '../config.js';
+import { weatherIcons, locationConfig, displayUnits, config } from '../config.js';
 import { RadarMap } from './radar.js';
 import { weatherIconUrl } from './icons.js';
 import { sidebarEnabled } from './layout.js';
@@ -171,7 +171,7 @@ const primaryGroup = locationConfig.localLocations.find(
 );
 const primaryLocation = primaryGroup?.locations?.[0]?.name ?? null;
 
-const selectedDisplayUnits = displayUnits[serverConfig.units] || displayUnits['m'];
+const selectedDisplayUnits = displayUnits[config.units] || displayUnits['m'];
 const { endingTemp, endingWind, endingDistance, endingPressure, endingCeiling, endingMeasurement } = selectedDisplayUnits;
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];

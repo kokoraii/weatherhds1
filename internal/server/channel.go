@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"weatherhds/internal/control"
 	"weatherhds/internal/events"
@@ -19,9 +18,9 @@ const videosRoute = "/media/videos"
 
 // newChannel builds the realtime channel to the pages (/events) and the dispatcher that commands go
 // through. Each page gets its own music session, signalled over its channel, and is told the on-air
-// background and today's date as it connects.
+// background as it connects.
 func newChannel(version string, logger *slog.Logger, musicService *music.Service, backgrounds *BackgroundManager,
-	zone *time.Location, videosDir string) (*events.Hub, *control.Dispatcher) {
+	videosDir string) (*events.Hub, *control.Dispatcher) {
 	hub := events.NewHub(version, func(format string, args ...any) {
 		logInfo(logger, "events", format, args...)
 	})
@@ -37,7 +36,6 @@ func newChannel(version string, logger *slog.Logger, musicService *music.Service
 	backgrounds.OnChange(func(state BackgroundState) { hub.Broadcast(backgroundSync(state)) })
 	hub.OnConnect(func(page *events.Page) {
 		page.Send(backgroundSync(backgrounds.State()))
-		page.Send(holidaySync(time.Now(), zone))
 	})
 
 	dispatcher := control.NewDispatcher(hub, func(format string, args ...any) {

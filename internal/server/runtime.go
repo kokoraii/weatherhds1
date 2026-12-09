@@ -9,12 +9,18 @@ import (
 	"strings"
 )
 
-const defaultEnvTemplate = `# WeatherHDS local environment.
-# These values override matching public/config.js serverConfig values when present.
+const defaultEnvTemplate = `# WeatherHDS server settings. Display settings (units, time zone, ...) live in public/config.js.
 TWC_API_KEY=
+# twc, openmeteo, or empty for twc when a key is set and openmeteo otherwise.
+DATA_PROVIDER=
 WEB_PORT=3000
-UNITS=m
+# Seconds weather data is cached for.
 CACHE_VALID_TIME=720
+# ebu-r128, atsc-a85, streaming or off. Needs ffmpeg.
+MUSIC_LOUDNESS=ebu-r128
+# Minutes between alert checks, normally and while a severe alert is active.
+ALERT_POLL_INTERVAL_NORMAL=30
+ALERT_POLL_INTERVAL_SEVERE=12
 `
 
 type RuntimePaths struct {

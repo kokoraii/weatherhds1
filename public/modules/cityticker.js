@@ -1,4 +1,4 @@
-import { weatherIcons, locationConfig, serverConfig, config, displayUnits } from "../config.js";
+import { weatherIcons, locationConfig, config, displayUnits } from "../config.js";
 import { presentations } from "./presentation.js";
 import { requestWxData, requestAlertData } from "./data.js";
 import { weatherIconUrl } from "./icons.js";
@@ -7,7 +7,7 @@ const SCROLL_SPEED_PX_PER_MS = 0.24;
 const STATIC_MSG_DURATION_MS = 12000;
 const FETCH_CONCURRENCY = Math.max(1, Number(config.performance?.cityTickerFetchConcurrency ?? 4));
 const iconDir = config.staticIcons ? "static" : "smil";
-const units = displayUnits[serverConfig.units] ?? displayUnits["m"];
+const units = displayUnits[config.units] ?? displayUnits["m"];
 
 function resolveIcon(iconCode, dayOrNight) {
     const arr = weatherIcons[String(iconCode ?? 44)] ?? weatherIcons["44"];

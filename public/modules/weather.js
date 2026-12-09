@@ -1,5 +1,5 @@
 import { requestWxData, serverHealth } from './data.js'
-import { weatherIcons, locationConfig, serverConfig, config, displayUnits } from "../config.js";
+import { weatherIcons, locationConfig, config, displayUnits } from "../config.js";
 import { drawMap } from './radar.js';
 import { isVocallocalEnabled, prefetchMainVocallocal } from './vocalLocal.js'
 import { weatherIconUrl } from './icons.js'
@@ -11,7 +11,7 @@ const ctl = presentations.main
 export const upNextLocationText = document.getElementById('upnext-location');
 export const currentLocationText = document.getElementById('current-location');
 
-const units = serverConfig.units
+const units = config.units
 
 export let locationIndex = 0;
 let chart = null;
@@ -27,7 +27,7 @@ function getCachedElement(id) {
 const logTheFrickinTime = `[weather.js] | ${new Date().toLocaleString()} |`;
 let iconDir = "smil"
 
-const selectedDisplayUnits = displayUnits[serverConfig.units] || displayUnits['m'];
+const selectedDisplayUnits = displayUnits[config.units] || displayUnits['m'];
 let endingTemp = selectedDisplayUnits.endingTemp, endingWind = selectedDisplayUnits.endingWind, endingDistance = selectedDisplayUnits.endingDistance, endingPressure = selectedDisplayUnits.endingPressure, endingCeiling = selectedDisplayUnits.endingCeiling;
 
 export let daypartNames = []
@@ -750,7 +750,7 @@ export function animateIntraday() {
     }
     intradayAnimations.length = 0;
 
-    const scale = serverConfig.units === 'm' ? sliderScaleM : sliderScaleE;
+    const scale = config.units === 'm' ? sliderScaleM : sliderScaleE;
     const sliderElements = new Array(4);
     const sliderTemps = new Array(4).fill(null);
     let minTemp = Infinity;

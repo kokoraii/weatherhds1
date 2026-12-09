@@ -72,7 +72,7 @@ func handleChangeSets(dispatcher *control.Dispatcher, stage *changeset.Stage, ba
 		}
 		message += "; pages: " + pages.Message
 		if slices.Contains(targets, "public/config.js") {
-			message += "; config.js changed: serverConfig settings take effect after a server restart"
+			message += "; config.js changed: pages reload to pick it up"
 		}
 		return control.Outcome{Message: message, Result: pages.Result}, nil
 	})

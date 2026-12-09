@@ -12,7 +12,6 @@ type TWCClient struct {
 	httpClient      *http.Client
 	apiKey          string
 	systemLocale    string
-	units           string
 	persistentCache LocaleStore
 	cache           TTLStore
 	mainAggCommon   string
@@ -21,12 +20,11 @@ type TWCClient struct {
 	logf            func(format string, args ...any)
 }
 
-func NewTWCClient(httpClient *http.Client, apiKey string, systemLocale string, units string, persistentCache LocaleStore, cache TTLStore, logf func(format string, args ...any)) *TWCClient {
+func NewTWCClient(httpClient *http.Client, apiKey string, systemLocale string, persistentCache LocaleStore, cache TTLStore, logf func(format string, args ...any)) *TWCClient {
 	return &TWCClient{
 		httpClient:      httpClient,
 		apiKey:          apiKey,
 		systemLocale:    systemLocale,
-		units:           units,
 		persistentCache: persistentCache,
 		cache:           cache,
 		mainAggCommon:   "v3-wx-observations-current;v3-wx-forecast-daily-7day;v3-wx-globalAirQuality;v3-wx-forecast-hourly-2day",
@@ -82,10 +80,10 @@ func (t *TWCClient) LoadLocaleData(ctx context.Context, location string) (Locale
 	return result, nil
 }
 
-func (t *TWCClient) LoadWeatherData(ctx context.Context, locale LocaleData, locType string) (CachedWeatherData, error) {
+func (t *TWCClient) LoadWeatherData(ctx context.Context, locale LocaleData, locType string, units Units) (CachedWeatherData, error) {
 	postalKey := locale.PostalKey
 	geocode := locale.geocode()
-	baseKey := fmt.Sprintf("wxData-%s:%s", postalKey, geocode)
+	baseKey := fmt.Sprintf("wxData-%s:%s:%s", postalKey, geocode, units)
 	cacheKey := fmt.Sprintf("%s:%s", baseKey, locType)
 	if hit, ok := t.cache.Get(cacheKey); ok {
 		t.logf("Returned cache key: %s", cacheKey)
@@ -101,8 +99,8 @@ func (t *TWCClient) LoadWeatherData(ctx context.Context, locale LocaleData, locT
 	}
 	var data CachedWeatherData
 	if locType == "primary" || locType == "ldl" {
-		aggOneURL := fmt.Sprintf("https://api.weather.com/v3/aggcommon/%s?postalKey=%s&language=%s&scale=EPA&units=%s&format=json&apiKey=%s", t.mainAggCommon, postalKey, t.systemLocale, t.units, t.apiKey)
-		aggTwoURL := fmt.Sprintf("https://api.weather.com/v2/aggcommon/%s?geocode=%s&language=%s&units=%s&format=json&apiKey=%s", t.mainV1AggCommon, geocode, t.systemLocale, t.units, t.apiKey)
+		aggOneURL := fmt.Sprintf("https://api.weather.com/v3/aggcommon/%s?postalKey=%s&language=%s&scale=EPA&units=%s&format=json&apiKey=%s", t.mainAggCommon, postalKey, t.systemLocale, units, t.apiKey)
+		aggTwoURL := fmt.Sprintf("https://api.weather.com/v2/aggcommon/%s?geocode=%s&language=%s&units=%s&format=json&apiKey=%s", t.mainV1AggCommon, geocode, t.systemLocale, units, t.apiKey)
 		pollenURL := fmt.Sprintf("https://api.weather.com/v2/indices/pollen/daypart/15day?geocode=%s&language=%s&format=json&apiKey=%s", geocode, t.systemLocale, t.apiKey)
 		aggOne, err := t.fetchJSON(ctx, aggOneURL)
 		if err != nil {
@@ -128,7 +126,7 @@ func (t *TWCClient) LoadWeatherData(ctx context.Context, locale LocaleData, locT
 		t.logf("Fetched and cached: %s", cacheKey)
 	}
 	if locType == "secondary" || locType == "national" {
-		requestURL := fmt.Sprintf("https://api.weather.com/v3/aggcommon/%s?postalKey=%s&language=%s&units=%s&format=json&apiKey=%s", t.minorAggCommon, postalKey, t.systemLocale, t.units, t.apiKey)
+		requestURL := fmt.Sprintf("https://api.weather.com/v3/aggcommon/%s?postalKey=%s&language=%s&units=%s&format=json&apiKey=%s", t.minorAggCommon, postalKey, t.systemLocale, units, t.apiKey)
 		minor, err := t.fetchJSON(ctx, requestURL)
 		if err != nil {
 			return nil, err

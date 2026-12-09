@@ -1,15 +1,11 @@
-// WeatherHDS system and presentation configuration.
+// WeatherHDS client configuration.
 
 export let brand = {
     "networkName": "TeleWeather TV",
     "networkLogo": "/images/teleweather_tv.svg",
-    "providers": { // where we are carried
-        "Mist Live": { // main sponsor
-            "providerLogo": "/images/providers/MistLiveLogo.svg",
-            "showOnLDLDur": 120, // how long to show the provider logo on the ldl in seconds. set to 0 to always show, and set to null to never show.
-        },
-    }
+    "providers": [],
 }
+
 
 export let clock = {
     "24Hour": false, // 12 or 24 hour format for the clock.
@@ -32,6 +28,7 @@ export let config = {
     "currentConditionsGradient": true, // current conditions gradient based on current time relative to sunrise or sunset.
     "staticIcons": false, // would you like icons that dont move?
     "animatedIconFormat": "avif", // format of the animated icons. "svg" loads the SMIL originals from graphics/smil, "avif" loads graphics/avif (made by scripts/svg2avif.py; any icon without one falls back to its svg).
+    "units": "m",
 
     "performance": {
       "disableLiveBackdropBlur": true, // turns expensive live CSS backdrop blur into static glass surfaces.
@@ -483,16 +480,6 @@ export const locationConfig = {
     }
   }
 };
-
-export const serverConfig = {
-  "units": "m", // m for metric, e for imperial, h for hybrid, and s for metric SI
-  "dataProvider": "", // "twc" (weather.com, needs TWC_API_KEY), "openmeteo" (free, no key, but no alerts), or "" to use twc when a key is set and openmeteo otherwise.
-  "webPort": 3000,
-  "cacheValidTime": 720, //in seconds
-  "musicLoudness": "ebu-r128", // loudness the music is normalised to: "ebu-r128" (-23 LUFS, -1 dBTP), "atsc-a85" (-24 LKFS, -2 dBTP), "streaming" (-14 LUFS, -1 dBTP), or "off". Needs ffmpeg in PATH.
-  "alertPollIntervalNormal": 30, // in minutes
-  "alertPollIntervalSevere": 12, // in minutes, how often to poll for severe weather alerts when there is an active severe alert in the area.
-}
 
 export const displayUnits = {
   "e": {

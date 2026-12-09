@@ -99,12 +99,15 @@ The animated weather backgrounds in `public/images/avif` are decoded on the CPU 
 
 ### Server Configuration
 
-- `units`: Measurement units (e.g., `"m"` for metric, `"e"` for imperial).
-- `dataProvider`: Where weather data comes from. `twc` uses weather.com and needs `TWC_API_KEY` in `.env`. `openmeteo` uses the free [Open-Meteo](https://open-meteo.com) APIs with no key, but has no weather alerts, no cloud ceiling, and no pollen outside Europe. Left empty, it uses `twc` when a key is set and `openmeteo` otherwise. Can also be set with the `DATA_PROVIDER` environment variable. The radar still loads from weather.com and needs the key either way.
-- `webPort`: Port for the web server (default 3000).
-- The admin panel listens separately on port `1005`.
-- `cacheValidTime`: Time in seconds to cache weather data.
-- `musicLoudness`: Loudness the background music is normalised to: `ebu-r128` (-23 LUFS, -1 dBTP), `atsc-a85` (-24 LKFS, -2 dBTP), `streaming` (-14 LUFS, -1 dBTP) or `off`. Each track is measured once (cached in `persistentCache/music-loudness.json`) and played with a constant gain plus a true-peak limiter when needed. It re-encodes every track through the `ffmpeg` executable, which must be in PATH; without it the music plays unprocessed. Can also be set with the `MUSIC_LOUDNESS` environment variable.
+The server reads its settings from `.env` (created on first run). Display settings, units and the time zone included, are the page's: the page asks for weather in `config.units` and shows times in `systemTimeZone`, so one server can feed pages set up differently.
+
+- `units` (in `public/config.js`): Measurement units the page requests: `m` metric, `e` imperial, `h` hybrid, `s` SI.
+- `DATA_PROVIDER`: Where weather data comes from. `twc` uses weather.com and needs `TWC_API_KEY`. `openmeteo` uses the free [Open-Meteo](https://open-meteo.com) APIs with no key, but has no weather alerts, no cloud ceiling, and no pollen outside Europe. Left empty, it uses `twc` when a key is set and `openmeteo` otherwise. The radar still loads from weather.com and needs the key either way.
+- `WEB_PORT` (or `PORT`): Port for the web server (default 3000).
+- `ADMIN_PORT`: Port for the admin panel (default 1005). `SSH_PORT`: the SSH console (default 1015).
+- `CACHE_VALID_TIME`: Time in seconds to cache weather data (default 720).
+- `MUSIC_LOUDNESS`: Loudness the background music is normalised to: `ebu-r128` (-23 LUFS, -1 dBTP), `atsc-a85` (-24 LKFS, -2 dBTP), `streaming` (-14 LUFS, -1 dBTP) or `off` (the default when unset). Each track is measured once (cached in `persistentCache/music-loudness.json`) and played with a constant gain plus a true-peak limiter when needed. It re-encodes every track through the `ffmpeg` executable, which must be in PATH; without it the music plays unprocessed.
+- `ALERT_POLL_INTERVAL_NORMAL` / `ALERT_POLL_INTERVAL_SEVERE`: Minutes between the page's alert checks, normally (default 30) and while a severe alert is active (default 12).
 
 ### URL parameters
 

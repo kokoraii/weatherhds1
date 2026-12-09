@@ -13,7 +13,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
@@ -23,6 +22,7 @@ import (
 	"weatherhds/internal/console"
 	"weatherhds/internal/intellistar2"
 	"weatherhds/internal/music"
+	"weatherhds/internal/providers"
 	"weatherhds/internal/vocalLocal"
 
 	"github.com/joho/godotenv"
@@ -54,7 +54,7 @@ func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 	}
 	_ = godotenv.Load(runtimePaths.EnvPath)
 	twcAPIKey := strings.TrimSpace(os.Getenv("TWC_API_KEY"))
-	cfg := loadConfig(runtimePaths.ConfigPath)
+	cfg := loadConfig()
 	publicDir := runtimePaths.PublicDir
 	versionID := loadVersionFromConfig(runtimePaths.ConfigPath)
 	printStartupArt(broker)
@@ -75,7 +75,7 @@ func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 			IdleConnTimeout:     90 * time.Second,
 		},
 	}
-	weather, err := newProvider(cfg.DataProvider, twcAPIKey, cfg.Units, client, localeCache, ttlCache, logger)
+	weather, err := newProvider(cfg.DataProvider, twcAPIKey, client, localeCache, ttlCache, logger)
 	if err != nil {
 		return err
 	}
@@ -101,12 +101,11 @@ func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 	}
 	defer musicService.Close()
 	musicService.Start(ctx)
-	zone := stationZone(cfg.SystemTimeZone)
 	videosDir := filepath.Join(workspaceDir, "Videos")
 	if err := os.MkdirAll(videosDir, 0o755); err != nil {
 		return err
 	}
-	hub, dispatcher := newChannel(versionID, logger, musicService, backgrounds, zone, videosDir)
+	hub, dispatcher := newChannel(versionID, logger, musicService, backgrounds, videosDir)
 	stage := changeset.Open(workspaceDir)
 	handleChangeSets(dispatcher, stage, backgrounds)
 	if options.Dev {
@@ -115,7 +114,6 @@ func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 		}
 	}
 	go hub.Run(ctx)
-	go runHolidaySync(ctx, hub, zone)
 	startConsole(ctx, stopServer, cfg, runtimePaths, versionID, started, logger, broker, dispatcher, musicService, backgrounds, videosDir)
 
 	e := echo.New()
@@ -143,13 +141,20 @@ func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 	e.GET("/config/keys", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]any{"twcApiKey": twcAPIKey})
 	})
+	// The server-owned settings the pages need, from .env.
+	e.GET("/config/server", func(c echo.Context) error {
+		return c.JSON(http.StatusOK, map[string]any{
+			"alertPollIntervalNormal": cfg.AlertPollIntNorm,
+			"alertPollIntervalSevere": cfg.AlertPollIntSvr,
+		})
+	})
 	// dev.js asks this once it has loaded, so it can't miss being told.
 	e.GET("/dev", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]bool{"enabled": options.Dev})
 	})
 	e.GET("/heartbeat", func(c echo.Context) error {
 		c.Response().Header().Set("Cache-Control", "no-store")
-		return c.JSON(http.StatusOK, map[string]string{"status": "ok", "timestamp": time.Now().Format(time.RFC3339)})
+		return c.JSON(http.StatusOK, map[string]string{"status": "ok", "timestamp": time.Now().UTC().Format(time.RFC3339)})
 	})
 	e.HEAD("/heartbeat", func(c echo.Context) error {
 		c.Response().Header().Set("Cache-Control", "no-store")
@@ -182,6 +187,10 @@ func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 			return c.String(http.StatusBadRequest, err.Error())
 		}
 		locType := c.QueryParam("locType")
+		units, err := providers.ParseUnits(c.QueryParam("units"))
+		if err != nil {
+			return c.JSON(http.StatusBadRequest, map[string]any{"error": true, "comment": err.Error()})
+		}
 		requestContext := c.Request().Context()
 		if strings.Contains(location, "|") || strings.Contains(location, ";") {
 			delimiter := "|"
@@ -199,7 +208,7 @@ func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 				if resolvedLocType == "" {
 					resolvedLocType = "primary"
 				}
-				wxData, err := weather.LoadWeatherData(requestContext, localeData, resolvedLocType)
+				wxData, err := weather.LoadWeatherData(requestContext, localeData, resolvedLocType, units)
 				if err != nil {
 					return c.String(http.StatusInternalServerError, err.Error())
 				}
@@ -214,12 +223,12 @@ func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 		if locType == "" {
 			return c.JSON(http.StatusBadRequest, map[string]any{"error": true, "comment": "Please add a locType query"})
 		}
-		wxData, err := weather.LoadWeatherData(requestContext, localeData, locType)
+		wxData, err := weather.LoadWeatherData(requestContext, localeData, locType, units)
 		if err != nil {
 			return c.String(http.StatusInternalServerError, err.Error())
 		}
 		return c.JSON(http.StatusOK, map[string]any{
-			"metadata": map[string]any{"localeData": localeData, "units": cfg.Units, "hdsLocType": locType},
+			"metadata": map[string]any{"localeData": localeData, "units": units, "hdsLocType": locType},
 			"weather":  wxData,
 		})
 	})
@@ -367,90 +376,30 @@ func Run(ctx context.Context, embeddedWebroot fs.FS, options Options) error {
 	}
 }
 
-func loadConfig(configPath string) AppConfig {
-	cfg := AppConfig{Units: "m", WebPort: 3000, AdminPort: 1005, SSHPort: 1015, CacheValidTime: 720}
-	payload, err := os.ReadFile(configPath)
-	if err == nil {
-		serverConfig := extractJSObjectAssignment(string(payload), "serverConfig")
-		if value := extractJSString(serverConfig, "units"); value != "" {
-			cfg.Units = value
-		}
-		if value := extractJSInt(serverConfig, "webPort"); value > 0 {
-			cfg.WebPort = value
-		}
-		if value := extractJSInt(serverConfig, "cacheValidTime"); value > 0 {
-			cfg.CacheValidTime = value
-		}
-		cfg.DataProvider = extractJSString(serverConfig, "dataProvider")
-		cfg.SystemTimeZone = extractJSString(extractJSObjectAssignment(string(payload), "config"), "systemTimeZone")
-		cfg.MusicLoudness = extractJSString(serverConfig, "musicLoudness")
-	}
-	if value := strings.TrimSpace(os.Getenv("UNITS")); value != "" {
-		cfg.Units = value
-	}
-	if value := strings.TrimSpace(os.Getenv("DATA_PROVIDER")); value != "" {
-		cfg.DataProvider = value
-	}
-	if value := strings.TrimSpace(os.Getenv("MUSIC_LOUDNESS")); value != "" {
-		cfg.MusicLoudness = value
-	}
-	if value := strings.TrimSpace(os.Getenv("WEB_PORT")); value != "" {
-		if parsed, err := strconv.Atoi(value); err == nil && parsed > 0 {
-			cfg.WebPort = parsed
-		}
-	}
-	if value := strings.TrimSpace(os.Getenv("ADMIN_PORT")); value != "" {
-		if parsed, err := strconv.Atoi(value); err == nil && parsed > 0 {
-			cfg.AdminPort = parsed
-		}
-	}
-	if value := strings.TrimSpace(os.Getenv("SSH_PORT")); value != "" {
-		if parsed, err := strconv.Atoi(value); err == nil && parsed > 0 {
-			cfg.SSHPort = parsed
-		}
-	}
-	if value := strings.TrimSpace(os.Getenv("CACHE_VALID_TIME")); value != "" {
-		if parsed, err := strconv.Atoi(value); err == nil && parsed > 0 {
-			cfg.CacheValidTime = parsed
-		}
-	}
-	if value := strings.TrimSpace(os.Getenv("PORT")); value != "" {
-		if parsed, err := strconv.Atoi(value); err == nil && parsed > 0 {
-			cfg.WebPort = parsed
+// loadConfig reads the server's settings from the environment (.env), over these defaults. Display
+// settings, units and the time zone included, belong to the pages (public/config.js).
+func loadConfig() AppConfig {
+	cfg := AppConfig{WebPort: 3000, AdminPort: 1005, SSHPort: 1015, CacheValidTime: 720, AlertPollIntNorm: 30, AlertPollIntSvr: 12}
+	cfg.DataProvider = strings.TrimSpace(os.Getenv("DATA_PROVIDER"))
+	cfg.MusicLoudness = strings.TrimSpace(os.Getenv("MUSIC_LOUDNESS"))
+	// In order: PORT, when set, wins over WEB_PORT.
+	for _, setting := range []struct {
+		env    string
+		target *int
+	}{
+		{"WEB_PORT", &cfg.WebPort},
+		{"PORT", &cfg.WebPort},
+		{"ADMIN_PORT", &cfg.AdminPort},
+		{"SSH_PORT", &cfg.SSHPort},
+		{"CACHE_VALID_TIME", &cfg.CacheValidTime},
+		{"ALERT_POLL_INTERVAL_NORMAL", &cfg.AlertPollIntNorm},
+		{"ALERT_POLL_INTERVAL_SEVERE", &cfg.AlertPollIntSvr},
+	} {
+		if parsed, err := strconv.Atoi(strings.TrimSpace(os.Getenv(setting.env))); err == nil && parsed > 0 {
+			*setting.target = parsed
 		}
 	}
 	return cfg
-}
-
-func extractJSObjectAssignment(source string, name string) string {
-	pattern := regexp.MustCompile(`(?s)\b` + regexp.QuoteMeta(name) + `\s*=\s*\{(.*?)\n\}`)
-	matches := pattern.FindStringSubmatch(source)
-	if len(matches) < 2 {
-		return ""
-	}
-	return matches[1]
-}
-
-func extractJSString(source string, key string) string {
-	pattern := regexp.MustCompile(`["']` + regexp.QuoteMeta(key) + `["']\s*:\s*["']([^"']+)["']`)
-	matches := pattern.FindStringSubmatch(source)
-	if len(matches) < 2 {
-		return ""
-	}
-	return strings.TrimSpace(matches[1])
-}
-
-func extractJSInt(source string, key string) int {
-	pattern := regexp.MustCompile(`["']` + regexp.QuoteMeta(key) + `["']\s*:\s*([0-9]+)`)
-	matches := pattern.FindStringSubmatch(source)
-	if len(matches) < 2 {
-		return 0
-	}
-	value, err := strconv.Atoi(matches[1])
-	if err != nil {
-		return 0
-	}
-	return value
 }
 
 func staticCacheHeaders(next echo.HandlerFunc) echo.HandlerFunc {

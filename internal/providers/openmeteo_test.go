@@ -107,7 +107,7 @@ func editHours(f *omForecast, from, to time.Time, edit func(i int, local time.Ti
 func TestDailyDropsTodayInTheAfternoon(t *testing.T) {
 	location, _ := time.LoadLocation("America/Regina")
 	now := time.Date(2026, 10, 30, 16, 0, 0, 0, location) // a Friday
-	b := newForecastBuilder(syntheticForecast(t, now), units("m"), now)
+	b := newForecastBuilder(syntheticForecast(t, now), UnitsMetric, now)
 
 	daily := b.daily(8)
 	parts := daily.Daypart[0]
@@ -168,7 +168,7 @@ func TestShortTermNarrativeDescribesChanges(t *testing.T) {
 	})
 	f.Daily.UVIndexMax[2] = 2.6
 
-	narratives := newForecastBuilder(f, units("m"), now).daily(4).Daypart[0].Narrative
+	narratives := newForecastBuilder(f, UnitsMetric, now).daily(4).Daypart[0].Narrative
 	want := map[int]string{
 		1: "Cloudy. Snow beginning after midnight. Snowfall amount 2 to 4 cm. Wind becoming northwest 35 km/h gusting to 60 after midnight. Low minus 2. Wind chill minus 12 overnight.",
 		2: "Mainly cloudy. 40 percent chance of showers in the afternoon. Wind southwest 20 km/h. High 8 in the morning. Temperature falling to minus 3 in the afternoon. UV index 3 or moderate.",

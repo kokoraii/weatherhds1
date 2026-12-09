@@ -1,5 +1,5 @@
 import { requestWxData } from './data.js'
-import { config, locationConfig, serverConfig, weatherIcons, displayUnits, brand } from "../config.js";
+import { config, locationConfig, weatherIcons, displayUnits, brand } from "../config.js";
 import { formatTime } from './weather.js';
 import { startMarquee } from './marquee.js'
 import { weatherIconUrl } from './icons.js'
@@ -33,7 +33,7 @@ let ldlLocationIndex = 0;
 let ldlSlideIndex = 0;
 let iconDir = "smil"
 
-const selectedDisplayUnits = displayUnits[serverConfig.units] || displayUnits['m'];
+const selectedDisplayUnits = displayUnits[config.units] || displayUnits['m'];
 let endingTemp = selectedDisplayUnits.endingTemp, endingWind = selectedDisplayUnits.endingWind, endingDistance = selectedDisplayUnits.endingDistance, endingPressure = selectedDisplayUnits.endingPressure, endingCeiling = selectedDisplayUnits.endingCeiling;
 
 const bulletinCrawlContainer = document.getElementsByClassName('ldl-bulletin-crawl')[0]

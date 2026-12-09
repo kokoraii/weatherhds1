@@ -20,11 +20,11 @@ const (
 // forecastBuilder renders one Open-Meteo forecast into the TWC-shaped products, in the location's zone.
 type forecastBuilder struct {
 	f     *omForecast
-	units units
+	units Units
 	now   time.Time
 }
 
-func newForecastBuilder(f *omForecast, u units, now time.Time) forecastBuilder {
+func newForecastBuilder(f *omForecast, u Units, now time.Time) forecastBuilder {
 	return forecastBuilder{f: f, units: u, now: now.In(f.location)}
 }
 

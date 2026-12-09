@@ -6,22 +6,20 @@ import (
 	"strconv"
 )
 
-// units is a TWC units code from serverConfig.units. Open-Meteo is always requested in metric and
-// converted here: "e" imperial, "m" metric, "h" hybrid (°C with mph and miles), "s" SI (m/s winds).
-type units string
+// Open-Meteo is always requested in metric and converted here to the requested Units.
 
-func (u units) temp(celsius float64) int {
+func (u Units) temp(celsius float64) int {
 	if u == "e" {
 		return int(math.Round(celsius*9/5 + 32))
 	}
 	return int(math.Round(celsius))
 }
 
-func (u units) wind(kmh float64) int {
+func (u Units) wind(kmh float64) int {
 	return int(math.Round(u.windValue(kmh)))
 }
 
-func (u units) windValue(kmh float64) float64 {
+func (u Units) windValue(kmh float64) float64 {
 	switch u {
 	case "e", "h":
 		return kmh / 1.609344
@@ -34,7 +32,7 @@ func (u units) windValue(kmh float64) float64 {
 
 // windRounded rounds a wind speed to multiples of the step forecasts use (5 km/h or mph, 1 m/s);
 // steps=2 gives the coarser 10 km/h steps used for gusts.
-func (u units) windRounded(kmh float64, steps int) int {
+func (u Units) windRounded(kmh float64, steps int) int {
 	step := 5.0
 	if u == "s" {
 		step = 1
@@ -44,7 +42,7 @@ func (u units) windRounded(kmh float64, steps int) int {
 }
 
 // distance converts metres to miles or kilometres, one decimal like TWC.
-func (u units) distance(metres float64) float64 {
+func (u Units) distance(metres float64) float64 {
 	if u == "e" || u == "h" {
 		return roundTo(metres/1609.344, 1)
 	}
@@ -52,14 +50,14 @@ func (u units) distance(metres float64) float64 {
 }
 
 // pressure converts hPa to inches of mercury for imperial, otherwise keeps millibars.
-func (u units) pressure(hpa float64) float64 {
+func (u Units) pressure(hpa float64) float64 {
 	if u == "e" {
 		return roundTo(hpa*0.0295300, 2)
 	}
 	return roundTo(hpa, 1)
 }
 
-func (u units) precip(mm float64) float64 {
+func (u Units) precip(mm float64) float64 {
 	if u == "e" {
 		return roundTo(mm/25.4, 2)
 	}
@@ -68,7 +66,7 @@ func (u units) precip(mm float64) float64 {
 
 // spokenTemp writes a temperature the way Environment Canada forecasts do: "minus 6", "zero",
 // "plus 3" (small positive Celsius values), or a bare number.
-func (u units) spokenTemp(celsius float64) string {
+func (u Units) spokenTemp(celsius float64) string {
 	value := u.temp(celsius)
 	switch {
 	case value < 0:
@@ -83,7 +81,7 @@ func (u units) spokenTemp(celsius float64) string {
 }
 
 // snowAmount converts a snowfall total to display units, with the step amounts are rounded to.
-func (u units) snowAmount(cm float64) (value, step float64, label string) {
+func (u Units) snowAmount(cm float64) (value, step float64, label string) {
 	if u == "e" {
 		return cm / 2.54, 0.5, "in"
 	}
@@ -91,7 +89,7 @@ func (u units) snowAmount(cm float64) (value, step float64, label string) {
 }
 
 // rainAmount converts a rainfall total to display units, with the step amounts are rounded to.
-func (u units) rainAmount(mm float64) (value, step float64, label string) {
+func (u Units) rainAmount(mm float64) (value, step float64, label string) {
 	if u == "e" {
 		return mm / 25.4, 0.1, "in"
 	}
@@ -99,14 +97,14 @@ func (u units) rainAmount(mm float64) (value, step float64, label string) {
 }
 
 // tempLetter is the unit letter TWC narratives use ("High 12C").
-func (u units) tempLetter() string {
+func (u Units) tempLetter() string {
 	if u == "e" {
 		return "F"
 	}
 	return "C"
 }
 
-func (u units) windLabel() string {
+func (u Units) windLabel() string {
 	switch u {
 	case "e", "h":
 		return "mph"

@@ -24,7 +24,7 @@ type Message struct {
 const TypeAck = "ack"
 
 // TypeHealth carries the connection's lifecycle: hello and state from the page; heartbeat, startUp,
-// shutDown, backgroundSync and holidaySync from the server.
+// shutDown and backgroundSync from the server.
 const TypeHealth = "health"
 
 // NewMessage builds a message whose args are any JSON-encodable value.

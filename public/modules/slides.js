@@ -1,4 +1,4 @@
-import { config, locationConfig, serverConfig, bumperBackgroundsRandom, brand } from "../config.js";
+import { config, locationConfig, bumperBackgroundsRandom, brand } from "../config.js";
 import { appendDatatoMain, animateIntraday, daypartNames, getShortTermPeriodCount, renderShortTermPeriod, runShortTermProduct, stopShortTermProduct } from "./weather.js";
 import { serverHealth } from "./data.js";
 import { runRegionalPlayback } from "./national.js";
@@ -789,7 +789,7 @@ async function runSlideSet(locationName, selectedPlaylist, locType, call, startA
     function areWeFreezingToDeath() {
         if (isFreezing !== null) return isFreezing;
         const temp = parseFloat(domCache.mainCurrentTemp?.textContent || 0);
-        const unit = serverConfig.units;
+        const unit = config.units;
         isFreezing = (unit === "m" && temp < 1) || (unit === "e" && temp < 32);
         return isFreezing;
     }

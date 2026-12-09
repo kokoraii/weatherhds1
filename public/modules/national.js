@@ -1,4 +1,4 @@
-import { config, locationConfig, displayUnits, serverConfig, weatherIcons } from "../config.js";
+import { config, locationConfig, displayUnits, weatherIcons } from "../config.js";
 import { requestWxData } from "./data.js";
 import { RadarMap } from "./radar.js";
 import { presentations } from "./presentation.js";
@@ -6,7 +6,7 @@ import { weatherIconUrl } from "./icons.js";
 
 const log = () => `[national.js] | ${new Date().toLocaleString()} |`;
 const iconDir = config.staticIcons ? "static" : "smil";
-const units = displayUnits[serverConfig.units] || displayUnits["m"];
+const units = displayUnits[config.units] || displayUnits["m"];
 
 const SLIDE_DURATION = 12000;
 const SLIDE_EXIT_DURATION = 320;
