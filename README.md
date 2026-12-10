@@ -111,10 +111,10 @@ The server reads its settings from `.env` (created on first run). Display settin
 
 ### URL parameters
 
-*Example: `http://localhost:3000/?config=/configs/sk_regional.js&override={"videoType":"hdtv","ldl":false}`*
+*Example: `http://localhost:3000/?config=/configs/sk_regional.js&override=videoType:hdtv&override=presentationConfig.ldl:false`*
 
 - `config`: The feed config to run, a path on this server. Defaults to `/configs/default.js`. Feed configs are laid over the built-in config (`public/modules/config/builtin.js`), so they only need what they change. If the feed config can't be loaded, the page runs the built-in config alone, which shows the national segment only.
-- `override`: A JSON object of config keys to values, applied on top of the feed config. A key is a dotted path that must already exist in the config: the full path (`config.presentationConfig.ldl`) or any unambiguous ending of one (`ldl`, `presentationConfig.ldl`). Objects merge; anything else replaces. Bad JSON, unknown keys and ambiguous keys are logged to the console and skipped. For example: `{"units":"e"}`, `{"sidebar":false,"topbar":true}`, `{"radar.backend":"webgl"}`, `{"disableLiveBackdropBlur":false}`. Use `encodeURIComponent` on the JSON if it contains `+`, `&` or `#`.
+- `override`: A config key and value as `key:value`, applied on top of the feed config. Repeat the parameter to override several keys. The key is a dotted path that must already exist in the config: the full path (`config.presentationConfig.ldl`) or any unambiguous ending of one (`presentationConfig.ldl`). The value is read as JSON if it parses, otherwise as plain text, so strings need no quotes. Objects merge; anything else replaces. Malformed overrides, unknown keys and ambiguous keys are logged to the console and skipped. For example: `override=config.units:e`, `override=presentationConfig.sidebar:false&override=topbar:true`, `override=radar.backend:webgl`, `override=radar:{"fps":30}`. URL-encode values containing `+`, `&` or `#`.
 - `feed`: The feed name the page reports to the server, for addressing commands (default `default`).
 
 ## LLM Assistance Disclaimer

@@ -4,7 +4,7 @@ import * as builtin from "./builtin.js";
 //   1. builtin.js: the national-only base, complete on its own.
 //   2. The feed config: ?config=/configs/<name>.js, or /configs/default.js. If it can't be loaded the page
 //      runs on the built-in config alone.
-//   3. ?override=<JSON>: patches to keys the config already has (see applyOverrides).
+//   3. ?override=key:value, repeatable: patches keys the config already has (see applyOverride).
 // The result has builtin.js's exports (config, locationConfig, ...); public/config.js re-exports them.
 
 const DEFAULT_FEED_CONFIG = "/configs/default.js";
@@ -24,7 +24,7 @@ export async function loadConfig({ fresh = false } = {}) {
         loaded[name] = merge(loaded[name], value);
     }
 
-    for (const raw of params.getAll("override")) applyOverrides(loaded, raw);
+    for (const raw of params.getAll("override")) applyOverride(loaded, raw);
     return loaded;
 }
 
@@ -48,39 +48,42 @@ async function importFeedConfig(path, fresh) {
 }
 
 /**
- * Applies ?override=<JSON>: an object of key paths to values, such as
- *   {"units": "e", "presentationConfig.ldl": false, "config.radar": {"fps": 30}}
- * A key is a dotted path that must already exist in the config. It can start at an export
+ * Applies one ?override=key:value, such as presentationConfig.ldl:false or units:e.
+ * The key is a dotted path that must already exist in the config. It can start at an export
  * ("config.units") or be the end of one path ("units", "presentationConfig.ldl"); an ending that fits
- * several paths is refused with the candidates listed. Objects merge into objects; anything else replaces.
+ * several paths is refused with the candidates listed. The value is JSON, or a string if it doesn't parse
+ * as JSON. Objects merge into objects; anything else replaces.
  */
-function applyOverrides(loaded, raw) {
-    let overrides;
+function applyOverride(loaded, raw) {
+    const colon = raw.indexOf(":");
+    if (colon < 1) {
+        console.error(`[config] ?override must be key:value: ${raw}`);
+        return;
+    }
+    const key = raw.slice(0, colon).trim();
+    const value = parseValue(raw.slice(colon + 1).trim());
+
+    const wanted = key.split(".");
+    const matches = allPaths(loaded).filter(path => endsWith(path, wanted));
+    if (matches.length !== 1) {
+        console.error(matches.length === 0
+            ? `[config] override ${key}: no such key in the config.`
+            : `[config] override ${key} is ambiguous; use one of: ${matches.map(p => p.join(".")).join(", ")}`);
+        return;
+    }
+    const path = matches[0];
+    const parent = path.slice(0, -1).reduce((node, segment) => node[segment], loaded);
+    const last = path.at(-1);
+    parent[last] = merge(parent[last], value);
+    log(`override ${path.join(".")} =`, value);
+}
+
+/** An override's value: JSON (false, 30, {"fps":30}), or else the text itself, so strings need no quotes. */
+function parseValue(text) {
     try {
-        overrides = JSON.parse(raw);
-    } catch (error) {
-        console.error(`[config] ?override is not valid JSON: ${raw}`, error);
-        return;
-    }
-    if (!isPlainObject(overrides)) {
-        console.error(`[config] ?override must be a JSON object of key paths to values: ${raw}`);
-        return;
-    }
-    const paths = allPaths(loaded);
-    for (const [key, value] of Object.entries(overrides)) {
-        const wanted = key.split(".");
-        const matches = paths.filter(path => endsWith(path, wanted));
-        if (matches.length !== 1) {
-            console.error(matches.length === 0
-                ? `[config] override ${key}: no such key in the config.`
-                : `[config] override ${key} is ambiguous; use one of: ${matches.map(p => p.join(".")).join(", ")}`);
-            continue;
-        }
-        const path = matches[0];
-        const parent = path.slice(0, -1).reduce((node, segment) => node[segment], loaded);
-        const last = path.at(-1);
-        parent[last] = merge(parent[last], value);
-        log(`override ${path.join(".")} =`, value);
+        return JSON.parse(text);
+    } catch {
+        return text;
     }
 }
 

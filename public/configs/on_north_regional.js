@@ -47,7 +47,7 @@ export let config = {
     },
 
     "radar": { // the wasm radar engine (see /radar). frame counts and speed are under "performance".
-      "backend": "auto", // "auto" prefers WebGPU and falls back to WebGL2, "webgpu" or "webgl" force one. ?override={"radar.backend":"webgl"} sets it for one page load.
+      "backend": "auto", // "auto" prefers WebGPU and falls back to WebGL2, "webgpu" or "webgl" force one. ?override=radar.backend:webgl sets it for one page load.
       "fps": 60, // draw rate cap. motion is computed per drawn frame, so this can be set to anything.
       "interpolation": "flow", // "flow" moves echoes between frames, "crossfade" dissolves, "none" is hard cuts.
       "flowResolution": 192, // longest side of the grid motion is estimated on. higher is finer but slower to load.
